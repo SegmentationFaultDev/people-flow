@@ -1,0 +1,25 @@
+{
+  "observations_per_model": 1000,
+  "warmup": 20,
+  "boundary": "model.predict + image_score; images predecoded, no rendering or model loading",
+  "workload": "Test images repeated cyclically; one sequential request, CPU, no GPU",
+  "percentile_method": "numpy.percentile, linear, individual operations",
+  "platform": "macOS-26.7.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "models": {
+    "opencv": {
+      "p50": 9.111083498282824,
+      "p90": 11.44555770442821,
+      "p95": 12.275250641687308,
+      "p98": 12.89023384131724,
+      "p99": 14.849187591462396
+    },
+    "resnet18-knn": {
+      "p50": 12.34587500221096,
+      "p90": 13.084979096311145,
+      "p95": 13.922518438630505,
+      "p98": 15.049929492524823,
+      "p99": 15.729240508226212
+    }
+  }
+}

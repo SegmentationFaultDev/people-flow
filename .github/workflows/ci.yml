@@ -1,0 +1,24 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.18"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+      - name: Reproduce the offline synthetic baseline
+        run: |
+          uv run python -m defect_inspection synthetic
+          uv run python -m defect_inspection train --data data/synthetic --output artifacts/synthetic --models opencv
+          uv run python -m defect_inspection evaluate --data data/synthetic --output artifacts/synthetic --reports /tmp/synthetic-report
+      - name: Build container
+        run: docker build -t industrial-defect-inspection .
