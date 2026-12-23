@@ -28,6 +28,8 @@ Adrian Rosebrock, 2018. Используется как источник иде�
 ## Библиотеки
 
 OpenCV – Apache 2.0; NumPy и SciPy – BSD; FastAPI, Uvicorn и python-multipart – MIT.
+React, React DOM и Scheduler – Meta Platforms, Inc. and affiliates, MIT.
+Vite добавляет лицензии библиотек интерфейса в `assets/licenses.md` при сборке.
 Каждая библиотека распространяется на условиях своей лицензии; они не заменяются лицензией кода проекта.
 
 ## Шрифт Inter

@@ -22,6 +22,9 @@ dev = ["pytest==8.4.2", "httpx==0.28.1", "ruff==0.13.2"]
 requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build]
+artifacts = ["src/people_flow/web/app/**"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/people_flow"]
 

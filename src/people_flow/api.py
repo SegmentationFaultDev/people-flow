@@ -22,6 +22,8 @@ from .pipeline import VideoConfig, process_video
 app = FastAPI(title="People Flow", version=__version__)
 cv2.setNumThreads(2)
 ROOT = Path(__file__).parent
+WEB_APP = ROOT / "web" / "app"
+app.mount("/assets", StaticFiles(directory=WEB_APP / "assets", check_dir=False), name="assets")
 app.mount("/fonts", StaticFiles(directory=ROOT / "web" / "fonts"), name="fonts")
 MAX_BYTES = 128 * 1024 * 1024
 RESULT_FILES = {
@@ -69,7 +71,9 @@ def create_job() -> tuple[str, Path]:
 
 @app.get("/", include_in_schema=False)
 def index():
-    return FileResponse(ROOT / "web" / "index.html")
+    if not (WEB_APP / "index.html").is_file():
+        raise HTTPException(503, "Build the web interface: cd frontend && npm ci && npm run build")
+    return FileResponse(WEB_APP / "index.html")
 
 
 @app.get("/health")

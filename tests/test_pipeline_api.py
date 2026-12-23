@@ -1,5 +1,6 @@
 import csv
 import json
+import re
 
 import cv2
 import pytest
@@ -141,6 +142,26 @@ def test_api_area_analysis(client, video):
     assert report["mode"] == "area"
     assert report["counts"] == {"entered": 1, "exited": 1}
     assert report["occupancy"]["maximum"] == 1
+
+
+def test_web_build_and_assets(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert '<div id="root"></div>' in response.text
+    assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', response.text)
+    assert assets
+    for url in assets:
+        asset = client.get(url)
+        assert asset.status_code == 200
+        assert asset.content
+    assert client.get("/fonts/InterVariable.ttf").status_code == 200
+
+
+def test_missing_web_build_has_actionable_error(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(api, "WEB_APP", tmp_path)
+    response = client.get("/")
+    assert response.status_code == 503
+    assert "npm run build" in response.json()["detail"]
 
 
 @pytest.mark.parametrize(

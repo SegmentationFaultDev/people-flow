@@ -12,3 +12,5 @@ artifacts/
 models/
 outputs/
 dist/
+frontend/node_modules/
+src/people_flow/web/app/
