@@ -4,6 +4,12 @@ import { formatNumber } from './api';
 import type { Detector } from './api';
 import { Icon } from './Icon';
 
+const DETECTOR_HINTS: Record<Detector, string> = {
+  yolox: 'Нейросетевой детектор людей.',
+  hog: 'Классический детектор пешеходов. Подходит для хорошо видимых людей в полный рост.',
+  ssdlite: 'Лёгкая нейросеть, дообученная на уличных пешеходах Penn-Fudan.',
+};
+
 export interface Source {
   file: Blob;
   name: string;
@@ -152,13 +158,10 @@ export function Settings(props: SettingsProps): ReactElement {
             }
           >
             <option value="yolox">YOLOX-s (нейросеть)</option>
+            <option value="ssdlite">SSDLite (дообученный)</option>
             <option value="hog">HOG + SVM</option>
           </select>
-          <p className="hint">
-            {props.detector === 'yolox'
-              ? 'Нейросетевой детектор людей.'
-              : 'Классический детектор пешеходов. Подходит для хорошо видимых людей в полный рост.'}
-          </p>
+          <p className="hint">{DETECTOR_HINTS[props.detector]}</p>
         </div>
         <div className="field">
           <label className="field-label" htmlFor="confidence">
@@ -187,8 +190,9 @@ export function Settings(props: SettingsProps): ReactElement {
         </div>
         {props.modelMissing && (
           <p className="notice notice-warning">
-            Для YOLOX-s сначала установите модель командой: uv run people-flow
-            setup.
+            {props.detector === 'ssdlite'
+              ? 'Для SSDLite сначала установите модель командой: uv run people-flow setup --detector ssdlite.'
+              : 'Для YOLOX-s сначала установите модель командой: uv run people-flow setup.'}
           </p>
         )}
       </div>

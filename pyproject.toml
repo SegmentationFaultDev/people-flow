@@ -13,6 +13,9 @@ dependencies = [
   "python-multipart==0.0.20",
 ]
 
+[project.optional-dependencies]
+training = ["torch==2.10.0", "torchvision==0.25.0", "onnx==1.20.1"]
+
 [project.scripts]
 people-flow = "people_flow.__main__:main"
 
@@ -34,3 +37,12 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]

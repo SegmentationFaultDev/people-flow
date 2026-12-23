@@ -94,7 +94,12 @@ def index():
 
 @router.get("/health")
 def health():
-    return {"status": "ok", "yolox_ready": model_path().is_file(), "detectors": ["yolox", "hog"]}
+    return {
+        "status": "ok",
+        "yolox_ready": model_path().is_file(),
+        "ssdlite_ready": model_path("ssdlite").is_file(),
+        "detectors": ["yolox", "hog", "ssdlite"],
+    }
 
 
 @router.post(
@@ -115,7 +120,7 @@ def analyze(
     max_frames: int = Form(900),
     region: str | None = Form(None),
 ):
-    if detector not in {"yolox", "hog"}:
+    if detector not in {"yolox", "hog", "ssdlite"}:
         raise HTTPException(400, "Unknown detector")
     if not 0 < confidence < 1:
         raise HTTPException(400, "Confidence must be between zero and one")
@@ -147,7 +152,7 @@ def analyze(
                 stream.write(chunk)
         if not size:
             raise HTTPException(400, "The uploaded file is empty")
-        instance = make_detector(detector, model_path(), confidence)
+        instance = make_detector(detector, model_path(detector), confidence)
         report = process_video(source, directory, instance, config)
         source.unlink()
         completed = True
@@ -157,7 +162,10 @@ def analyze(
             "files": {name: f"{BASE_PATH}/results/{key}/{name}" for name in RESULT_FILES},
         }
     except FileNotFoundError:
-        raise HTTPException(503, "Run people-flow setup to download the YOLOX model") from None
+        command = (
+            "people-flow setup --detector ssdlite" if detector == "ssdlite" else "people-flow setup"
+        )
+        raise HTTPException(503, f"Run {command} to download the selected model") from None
     except (ValueError, RuntimeError, cv2.error, OSError) as error:
         raise HTTPException(422, str(error)) from None
     finally:

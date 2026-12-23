@@ -40,3 +40,9 @@ Inter – Rasmus Andersson и авторы проекта Inter, лицензи�
 Файл Inter[opsz,wght].ttf включён без изменения содержимого как
 `src/people_flow/web/fonts/InterVariable.ttf`. Полный текст лицензии находится
 рядом в `OFL.txt`. Шрифт с кириллицей раздаётся самим приложением.
+
+## SSDLite и данные обучения
+
+SSDLite320 MobileNetV3 Large и исходные COCO-веса – [TorchVision](https://github.com/pytorch/vision), BSD-3-Clause; текст лицензии: https://github.com/pytorch/vision/blob/v0.25.0/LICENSE.
+Дообучение использует [Penn-Fudan](https://www.cis.upenn.edu/~jshi/ped_html/), Wang et al., «Object Detection Combining Recognition and Segmentation». Датасет загружается отдельно и не включён в репозиторий.
+ONNX-веса и checkpoint дообучения опубликованы отдельно в приватном релизе `pedestrian-v1`.

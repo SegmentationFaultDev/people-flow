@@ -41,3 +41,32 @@ def test_cli_hog_and_existing_output(video, tmp_path, monkeypatch, capsys):
         main()
     assert error.value.code == 2
     assert "empty output directory" in capsys.readouterr().err
+
+
+def test_private_pedestrian_download_and_checksum(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    content = b"exported pedestrian weights"
+    monkeypatch.setattr(assets, "PEDESTRIAN_SHA256", hashlib.sha256(content).hexdigest())
+    calls = []
+
+    def download(arguments, **kwargs):
+        calls.append(arguments)
+        Path(arguments[arguments.index("--output") + 1]).write_bytes(content)
+
+    monkeypatch.setattr(assets.subprocess, "run", download)
+    destination = tmp_path / "pedestrian.onnx"
+    assert assets.prepare_model(destination, "ssdlite") == destination
+    assert destination.read_bytes() == content
+    assert calls[0][:4] == ["gh", "release", "download", "pedestrian-v1"]
+    assert assets.model_path("ssdlite").name == "pedestrian.onnx"
+
+
+def test_private_download_failure_leaves_no_partial_file(tmp_path, monkeypatch):
+    def missing(*args, **kwargs):
+        raise FileNotFoundError("gh")
+
+    monkeypatch.setattr(assets.subprocess, "run", missing)
+    with pytest.raises(RuntimeError, match="GitHub CLI"):
+        assets.prepare_model(tmp_path / "pedestrian.onnx", "ssdlite")
+    assert list(tmp_path.iterdir()) == []

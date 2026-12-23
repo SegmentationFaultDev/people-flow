@@ -44,6 +44,7 @@ export function App(): ReactElement {
   const [detector, setDetector] = useState<Detector>('yolox');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Analysis | null>(null);
+  const [models, setModels] = useState({ yolox: false, ssdlite: false });
   const [service, setService] = useState<ServiceState>('checking');
   const [summary, setSummary] = useState('Видео ещё не обработано');
   const [status, setStatus] = useState('Загрузите видео для анализа.');
@@ -52,14 +53,21 @@ export function App(): ReactElement {
   const restorePosition = useRef<number | null>(null);
   const validationError = regionError(region);
   const displayedService =
-    service === 'missing-model' && detector === 'hog' ? 'ready' : service;
+    service === 'ready' && detector !== 'hog' && !models[detector]
+      ? 'missing-model'
+      : service;
 
   useEffect(() => {
     const controller = new AbortController();
     getHealth(controller.signal)
       .then((health) => {
-        if (!controller.signal.aborted)
-          setService(health.yolox_ready ? 'ready' : 'missing-model');
+        if (!controller.signal.aborted) {
+          setModels({
+            yolox: health.yolox_ready,
+            ssdlite: !!health.ssdlite_ready,
+          });
+          setService('ready');
+        }
       })
       .catch(() => {
         if (controller.signal.aborted) return;

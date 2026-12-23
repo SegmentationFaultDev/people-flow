@@ -263,3 +263,29 @@ def test_application_base_path_and_docs(client):
     assert set(schema["paths"]) == {f"{api.BASE_PATH}/health", f"{api.BASE_PATH}/analyze"}
     assert client.get("/health").status_code == 404
     assert client.post("/analyze").status_code == 404
+
+
+def test_ssdlite_selection_health_and_missing_weights(client, video, monkeypatch, tmp_path):
+    weights = tmp_path / "pedestrian.onnx"
+    weights.touch()
+    monkeypatch.setenv("PEOPLE_FLOW_PEDESTRIAN_MODEL", str(weights))
+    health = client.get(f"{api.BASE_PATH}/health").json()
+    assert health["ssdlite_ready"] is True
+    assert "ssdlite" in health["detectors"]
+    seen = []
+
+    def create(name, path, confidence):
+        seen.append((name, path, confidence))
+        return MovingPerson()
+
+    monkeypatch.setattr(api, "make_detector", create)
+    assert upload(client, video, detector="ssdlite").status_code == 200
+    assert seen == [("ssdlite", weights, 0.35)]
+
+    def missing(*_):
+        raise FileNotFoundError()
+
+    monkeypatch.setattr(api, "make_detector", missing)
+    response = upload(client, video, detector="ssdlite")
+    assert response.status_code == 503
+    assert "setup --detector ssdlite" in response.json()["detail"]

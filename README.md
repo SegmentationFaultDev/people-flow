@@ -18,7 +18,7 @@
 - CLI, FastAPI и браузерный интерфейс на React + TypeScript с загрузкой своего видео.
 - Ограничения размера загрузки, числа кадров и параллельных обработок; Docker и CI.
 
-Модель используется без дообучения. Для этого проекта я реализовал обработку видео,
+YOLOX-s используется без дообучения. Для SSDLite дообучены головы классификации и регрессии рамок на Penn-Fudan. Для этого проекта я реализовал обработку видео,
 трекинг, правила подсчёта, отчёты и сервисную обвязку.
 Идея проекта – [people counter от PyImageSearch](https://pyimagesearch.com/2018/08/13/opencv-people-counter/).
 Вместо связки Caffe/dlib из статьи здесь ONNX и OpenCV DNN; код статьи не копировался.
@@ -150,3 +150,17 @@ Python-тесты проверяют геометрию области, вход
 собраны в [docs/datasets.md](docs/datasets.md).
 
 Код – MIT. Веса, исходное демовидео и их лицензии – [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Дообучение детектора
+
+```bash
+uv run people-flow prepare-data
+uv run --extra training people-flow train --output artifacts/pedestrian --epochs 8
+uv run people-flow setup --detector ssdlite
+```
+
+Для загрузки SSDLite из приватного релиза нужен GitHub CLI (`gh`) с доступом к репозиторию. В интерфейсе выберите «SSDLite (дообученный)». Для своих весов задайте `PEOPLE_FLOW_PEDESTRIAN_MODEL` или `--weights` в CLI.
+Обучение идёт на CPU: 72 изображения Penn для обучения, 24 для выбора эпохи, 74 Fudan для итоговой проверки.
+В `artifacts/pedestrian` сохраняются веса PyTorch/ONNX, история и сравнение. Результаты выполненного эксперимента – [reports/pedestrian/comparison.json](reports/pedestrian/comparison.json).
+Ошибка числа обнаружений на изображении снизилась с 0,649 до 0,514; AP50 вырос с 0,917 до 0,922, AP50:95 снизился с 0,696 до 0,692.
+Это небольшой набор изображений; точность входов и выходов на видео им не измеряется.
