@@ -101,7 +101,14 @@ def test_api_real_video_and_download_allowlist(client, video):
 
 
 @pytest.mark.parametrize(
-    "data", [{"detector": "other"}, {"line_y": 0}, {"confidence": 2}, {"max_frames": 0}]
+    "data",
+    [
+        {"detector": "other"},
+        {"detector": "hog"},
+        {"line_y": 0},
+        {"confidence": 2},
+        {"max_frames": 0},
+    ],
 )
 def test_api_invalid_parameters(client, video, data):
     assert upload(client, video, **data).status_code == 400
@@ -271,7 +278,7 @@ def test_ssdlite_selection_health_and_missing_weights(client, video, monkeypatch
     monkeypatch.setenv("PEOPLE_FLOW_PEDESTRIAN_MODEL", str(weights))
     health = client.get(f"{api.BASE_PATH}/health").json()
     assert health["ssdlite_ready"] is True
-    assert "ssdlite" in health["detectors"]
+    assert health["detectors"] == ["yolox", "ssdlite"]
     seen = []
 
     def create(name, path, confidence):

@@ -244,7 +244,10 @@ describe('People Flow interface', () => {
     );
   });
 
-  it('switches to HOG, clears the previous result and submits the selected detector', async () => {
+  it('switches to SSDLite, clears the previous result and submits the selected detector', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ yolox_ready: true, ssdlite_ready: true }),
+    );
     const { container } = render(<App />);
     await uploadVideo();
     await userEvent.click(
@@ -255,8 +258,8 @@ describe('People Flow interface', () => {
       name: 'Метод обнаружения',
     });
     expect(selector.value).toBe('yolox');
-    await userEvent.selectOptions(selector, 'hog');
-    expect(selector.value).toBe('hog');
+    await userEvent.selectOptions(selector, 'ssdlite');
+    expect(selector.value).toBe('ssdlite');
     expect(screen.queryByRole('link', { name: 'Отчёт JSON' })).toBeNull();
     expect(
       [...container.querySelectorAll('.metric-value')].map(
@@ -272,11 +275,13 @@ describe('People Flow interface', () => {
     await screen.findByRole('link', { name: 'Отчёт JSON' });
     const calls = analyzeCalls();
     expect(calls).toHaveLength(2);
-    expect((calls[1][1]?.body as FormData).get('detector')).toBe('hog');
+    expect((calls[1][1]?.body as FormData).get('detector')).toBe('ssdlite');
   });
 
-  it('allows HOG analysis when YOLOX weights are missing and restores its warning on switching back', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ yolox_ready: false }));
+  it('allows SSDLite analysis when YOLOX weights are missing and restores its warning on switching back', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ yolox_ready: false, ssdlite_ready: true }),
+    );
     render(<App />);
     await screen.findByText('Модель не загружена');
     expect(
@@ -285,7 +290,7 @@ describe('People Flow interface', () => {
     const selector = screen.getByRole('combobox', {
       name: 'Метод обнаружения',
     });
-    await userEvent.selectOptions(selector, 'hog');
+    await userEvent.selectOptions(selector, 'ssdlite');
     await screen.findByText('Готов к анализу');
     expect(
       screen.queryByText(/Для YOLOX-s сначала установите модель/),
@@ -296,7 +301,7 @@ describe('People Flow interface', () => {
     );
     await screen.findByRole('link', { name: 'Отчёт JSON' });
     expect((analyzeCalls()[0][1]?.body as FormData).get('detector')).toBe(
-      'hog',
+      'ssdlite',
     );
     await userEvent.selectOptions(selector, 'yolox');
     await screen.findByText('Модель не загружена');
@@ -305,30 +310,6 @@ describe('People Flow interface', () => {
       screen.getByText(/Для YOLOX-s сначала установите модель/),
     ).toBeTruthy();
   });
-  it('submits the fine-tuned detector and reports its own model availability', async () => {
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({ yolox_ready: false, ssdlite_ready: true }),
-    );
-    render(<App />);
-    await screen.findByText('Модель не загружена');
-    await userEvent.selectOptions(
-      screen.getByRole('combobox', { name: 'Метод обнаружения' }),
-      'ssdlite',
-    );
-    await screen.findByText('Готов к анализу');
-    expect(
-      screen.queryByText(/Для YOLOX-s сначала установите модель/),
-    ).toBeNull();
-    await uploadVideo();
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Посчитать людей' }),
-    );
-    await screen.findByRole('link', { name: 'Отчёт JSON' });
-    expect((analyzeCalls()[0][1]?.body as FormData).get('detector')).toBe(
-      'ssdlite',
-    );
-  });
-
   it('shows the installation command for missing fine-tuned weights', async () => {
     render(<App />);
     await screen.findByText('Готов к анализу');

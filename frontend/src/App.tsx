@@ -53,9 +53,7 @@ export function App(): ReactElement {
   const restorePosition = useRef<number | null>(null);
   const validationError = regionError(region);
   const displayedService =
-    service === 'ready' && detector !== 'hog' && !models[detector]
-      ? 'missing-model'
-      : service;
+    service === 'ready' && !models[detector] ? 'missing-model' : service;
 
   useEffect(() => {
     const controller = new AbortController();

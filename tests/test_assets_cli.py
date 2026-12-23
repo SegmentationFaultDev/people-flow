@@ -28,15 +28,31 @@ def test_model_download_integrity_existing_and_mismatch(tmp_path, monkeypatch):
     assert list(target.parent.iterdir()) == []
 
 
-def test_cli_hog_and_existing_output(video, tmp_path, monkeypatch, capsys):
+def test_cli_detector_selection_and_existing_output(video, tmp_path, monkeypatch, capsys):
+    import people_flow.__main__ as cli
+
+    class EmptyDetector:
+        name = "ssdlite"
+
+        def detect(self, frame):
+            return []
+
+    selected = []
+
+    def detector(name, weights, confidence):
+        selected.append(name)
+        return EmptyDetector()
+
+    monkeypatch.setattr(cli, "make_detector", detector)
     output = tmp_path / "analysis"
     monkeypatch.setattr(
         sys,
         "argv",
-        ["people-flow", "analyze", str(video), "--detector", "hog", "--output", str(output)],
+        ["people-flow", "analyze", str(video), "--detector", "ssdlite", "--output", str(output)],
     )
     main()
     assert '"frames_processed": 12' in capsys.readouterr().out
+    assert selected == ["ssdlite"]
     with pytest.raises(SystemExit) as error:
         main()
     assert error.value.code == 2

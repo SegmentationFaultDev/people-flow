@@ -6,7 +6,6 @@ import { Icon } from './Icon';
 
 const DETECTOR_HINTS: Record<Detector, string> = {
   yolox: 'Нейросетевой детектор людей.',
-  hog: 'Классический детектор пешеходов. Подходит для хорошо видимых людей в полный рост.',
   ssdlite: 'Лёгкая нейросеть, дообученная на уличных пешеходах Penn-Fudan.',
 };
 
@@ -159,7 +158,6 @@ export function Settings(props: SettingsProps): ReactElement {
           >
             <option value="yolox">YOLOX-s (нейросеть)</option>
             <option value="ssdlite">SSDLite (дообученный)</option>
-            <option value="hog">HOG + SVM</option>
           </select>
           <p className="hint">{DETECTOR_HINTS[props.detector]}</p>
         </div>

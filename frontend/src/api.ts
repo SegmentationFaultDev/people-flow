@@ -1,6 +1,6 @@
 import type { Point } from './geometry';
 
-export type Detector = 'yolox' | 'hog' | 'ssdlite';
+export type Detector = 'yolox' | 'ssdlite';
 
 export interface Health {
   yolox_ready: boolean;

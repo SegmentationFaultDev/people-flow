@@ -35,7 +35,7 @@ def main() -> None:
     analyze = commands.add_parser("analyze", help="Track people and count line or area transitions")
     analyze.add_argument("video", type=Path)
     analyze.add_argument("--output", type=Path, default=Path("outputs/analysis"))
-    analyze.add_argument("--detector", choices=("yolox", "hog", "ssdlite"), default="yolox")
+    analyze.add_argument("--detector", choices=("yolox", "ssdlite"), default="yolox")
     analyze.add_argument("--weights", type=Path)
     analyze.add_argument("--line-y", type=float, default=0.72)
     analyze.add_argument("--region", type=Path, help="JSON file with normalized polygon vertices")

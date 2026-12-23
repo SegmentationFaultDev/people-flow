@@ -98,7 +98,7 @@ def health():
         "status": "ok",
         "yolox_ready": model_path().is_file(),
         "ssdlite_ready": model_path("ssdlite").is_file(),
-        "detectors": ["yolox", "hog", "ssdlite"],
+        "detectors": ["yolox", "ssdlite"],
     }
 
 
@@ -120,7 +120,7 @@ def analyze(
     max_frames: int = Form(900),
     region: str | None = Form(None),
 ):
-    if detector not in {"yolox", "hog", "ssdlite"}:
+    if detector not in {"yolox", "ssdlite"}:
         raise HTTPException(400, "Unknown detector")
     if not 0 < confidence < 1:
         raise HTTPException(400, "Confidence must be between zero and one")

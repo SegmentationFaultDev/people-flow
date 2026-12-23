@@ -1,4 +1,4 @@
-"""OpenCV HOG baseline and the pinned OpenCV Zoo YOLOX-s ONNX detector."""
+"""CPU ONNX pedestrian detection with YOLOX-s and fine-tuned SSDLite."""
 
 from pathlib import Path
 from typing import Protocol
@@ -13,36 +13,6 @@ class Detector(Protocol):
     name: str
 
     def detect(self, frame: np.ndarray) -> list[Detection]: ...
-
-
-class HOGDetector:
-    name = "hog"
-
-    def __init__(self, threshold: float = 0.35):
-        self.threshold = threshold
-        self.hog = cv2.HOGDescriptor()
-        self.hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
-
-    def detect(self, frame: np.ndarray) -> list[Detection]:
-        if frame.shape[0] < 128 or frame.shape[1] < 64:
-            return []
-        boxes, weights = self.hog.detectMultiScale(
-            frame, winStride=(8, 8), padding=(8, 8), scale=1.05
-        )
-        scores = [float(1 / (1 + np.exp(-float(weight)))) for weight in weights]
-        keep = cv2.dnn.NMSBoxes(list(boxes), scores, self.threshold, 0.45)
-        return [
-            Detection(
-                (
-                    float(boxes[i][0]),
-                    float(boxes[i][1]),
-                    float(boxes[i][0] + boxes[i][2]),
-                    float(boxes[i][1] + boxes[i][3]),
-                ),
-                scores[i],
-            )
-            for i in np.asarray(keep).reshape(-1).astype(int)[:100]
-        ]
 
 
 class YOLOXDetector:
@@ -149,8 +119,6 @@ class SSDLiteDetector:
 def make_detector(name: str, weights: Path, threshold: float = 0.35) -> Detector:
     if name == "yolox":
         return YOLOXDetector(weights, threshold)
-    if name == "hog":
-        return HOGDetector(threshold)
     if name == "ssdlite":
         return SSDLiteDetector(weights, threshold)
     raise ValueError("Unknown detector")

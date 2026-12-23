@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
-from people_flow.detection import HOGDetector, YOLOXDetector
+from people_flow.detection import YOLOXDetector
 
 
 @pytest.fixture
@@ -60,12 +60,6 @@ def test_rgb_top_left_letterbox(detector):
 
     detector.net = Network()
     assert detector.detect(np.full((100, 200, 3), (10, 20, 30), dtype=np.uint8)) == []
-
-
-def test_hog_handles_small_and_blank_images():
-    detector = HOGDetector()
-    assert detector.detect(np.zeros((32, 32, 3), dtype=np.uint8)) == []
-    assert detector.detect(np.zeros((256, 256, 3), dtype=np.uint8)) == []
 
 
 def test_ssdlite_decoding_nms_clipping_and_bad_output(tmp_path, monkeypatch):
