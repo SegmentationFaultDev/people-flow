@@ -152,7 +152,9 @@ export function Settings(props: SettingsProps): ReactElement {
             onChange={(event) => props.onConfidence(event.currentTarget.value)}
           />
           <p className="hint">
-            Выше порог – меньше слабых обнаружений. Для начала оставьте 0,35.
+            Начните с 0,35. Если приложение пропускает людей, попробуйте
+            уменьшить значение. Если принимает предметы или фон за людей –
+            увеличьте. После изменения запустите анализ заново.
           </p>
         </div>
         {props.modelMissing && (
