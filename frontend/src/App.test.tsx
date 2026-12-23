@@ -18,10 +18,10 @@ const report = {
   processing_seconds: 2.5,
   truncated: true,
   files: {
-    'annotated.webm': '/results/job/annotated.webm',
-    'report.json': '/results/job/report.json',
-    'events.csv': '/results/job/events.csv',
-    'latency.csv': '/results/job/latency.csv',
+    'annotated.webm': '/video-analysis/results/job/annotated.webm',
+    'report.json': '/video-analysis/results/job/report.json',
+    'events.csv': '/video-analysis/results/job/events.csv',
+    'latency.csv': '/video-analysis/results/job/latency.csv',
   },
 };
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
@@ -35,8 +35,9 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 beforeEach(() => {
   fetchMock = vi.fn<typeof fetch>(async (url) => {
-    if (url === '/health') return jsonResponse({ yolox_ready: true });
-    if (url === '/analyze') return jsonResponse(report);
+    if (url === '/video-analysis/health')
+      return jsonResponse({ yolox_ready: true });
+    if (url === '/video-analysis/analyze') return jsonResponse(report);
     throw new Error(`Unexpected request: ${url}`);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -51,7 +52,9 @@ async function uploadVideo(): Promise<void> {
 }
 
 function analyzeCalls(): [RequestInfo | URL, RequestInit?][] {
-  return fetchMock.mock.calls.filter(([url]) => url === '/analyze');
+  return fetchMock.mock.calls.filter(
+    ([url]) => url === '/video-analysis/analyze',
+  );
 }
 
 describe('People Flow interface', () => {
@@ -80,7 +83,7 @@ describe('People Flow interface', () => {
     );
     await screen.findByRole('link', { name: 'Отчёт JSON' });
     const [url, options] = analyzeCalls()[0];
-    expect(url).toBe('/analyze');
+    expect(url).toBe('/video-analysis/analyze');
     expect(options?.method).toBe('POST');
     const data = options?.body as FormData;
     expect(data.get('detector')).toBe('yolox');

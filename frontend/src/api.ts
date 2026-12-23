@@ -20,7 +20,7 @@ export const formatNumber = new Intl.NumberFormat('ru-RU', {
 }).format;
 
 export async function getHealth(signal: AbortSignal): Promise<Health> {
-  const response = await fetch('/health', { signal });
+  const response = await fetch(`${import.meta.env.BASE_URL}health`, { signal });
   if (!response.ok) throw new Error('Сервис недоступен.');
   return response.json();
 }
@@ -35,7 +35,10 @@ export async function analyze(
   data.append('detector', 'yolox');
   data.append('region', JSON.stringify(region));
   data.append('confidence', confidence);
-  const response = await fetch('/analyze', { method: 'POST', body: data });
+  const response = await fetch(`${import.meta.env.BASE_URL}analyze`, {
+    method: 'POST',
+    body: data,
+  });
   const result = await response.json();
   if (!response.ok) {
     throw new Error(

@@ -79,7 +79,9 @@ def client(tmp_path, monkeypatch):
 
 def upload(client, video, **data):
     with video.open("rb") as stream:
-        return client.post("/analyze", files={"file": ("video.avi", stream)}, data=data)
+        return client.post(
+            f"{api.BASE_PATH}/analyze", files={"file": ("video.avi", stream)}, data=data
+        )
 
 
 def test_api_real_video_and_download_allowlist(client, video):
@@ -88,13 +90,14 @@ def test_api_real_video_and_download_allowlist(client, video):
     body = response.json()
     assert body["counts"]["down"] == 1
     for name, url in body["files"].items():
+        assert url.startswith(f"{api.BASE_PATH}/results/")
         result = client.get(url)
         assert result.status_code == 200
         assert result.content
-    assert client.get(f"/results/{body['result_id']}/input.video").status_code == 404
-    assert client.get("/results/not-a-uuid/report.json").status_code == 404
-    assert client.get("/").status_code == 200
-    assert client.get("/health").status_code == 200
+    assert client.get(f"{api.BASE_PATH}/results/{body['result_id']}/input.video").status_code == 404
+    assert client.get(f"{api.BASE_PATH}/results/not-a-uuid/report.json").status_code == 404
+    assert client.get(f"{api.BASE_PATH}/").status_code == 200
+    assert client.get(f"{api.BASE_PATH}/health").status_code == 200
 
 
 @pytest.mark.parametrize(
@@ -105,8 +108,13 @@ def test_api_invalid_parameters(client, video, data):
 
 
 def test_api_empty_invalid_oversized_and_missing_model(client, video, monkeypatch):
-    assert client.post("/analyze", files={"file": ("empty", b"")}).status_code == 400
-    assert client.post("/analyze", files={"file": ("bad", b"not video")}).status_code == 422
+    assert (
+        client.post(f"{api.BASE_PATH}/analyze", files={"file": ("empty", b"")}).status_code == 400
+    )
+    assert (
+        client.post(f"{api.BASE_PATH}/analyze", files={"file": ("bad", b"not video")}).status_code
+        == 422
+    )
     monkeypatch.setattr(api, "MAX_BYTES", 10)
     assert upload(client, video).status_code == 413
     monkeypatch.setattr(api, "MAX_BYTES", 128 * 1024 * 1024)
@@ -144,21 +152,21 @@ def test_api_area_analysis(client, video):
 
 
 def test_web_build_and_assets(client):
-    response = client.get("/")
+    response = client.get(f"{api.BASE_PATH}/")
     assert response.status_code == 200
     assert '<div id="root"></div>' in response.text
-    assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', response.text)
+    assets = re.findall(rf'(?:src|href)="({api.BASE_PATH}/assets/[^"]+)"', response.text)
     assert assets
     for url in assets:
         asset = client.get(url)
         assert asset.status_code == 200
         assert asset.content
-    assert client.get("/fonts/InterVariable.ttf").status_code == 200
+    assert client.get(f"{api.BASE_PATH}/fonts/InterVariable.ttf").status_code == 200
 
 
 def test_missing_web_build_has_actionable_error(client, tmp_path, monkeypatch):
     monkeypatch.setattr(api, "WEB_APP", tmp_path)
-    response = client.get("/")
+    response = client.get(f"{api.BASE_PATH}/")
     assert response.status_code == 503
     assert "npm run build" in response.json()["detail"]
 
@@ -200,8 +208,8 @@ def test_response_model_preserves_complete_report(client, longer_video, max_fram
 
 
 def test_openapi_documents_both_analysis_responses(client):
-    document = client.get("/openapi.json").json()
-    success = document["paths"]["/analyze"]["post"]["responses"]["200"]
+    document = client.get(f"{api.BASE_PATH}/openapi.json").json()
+    success = document["paths"][f"{api.BASE_PATH}/analyze"]["post"]["responses"]["200"]
     response_schema = success["content"]["application/json"]["schema"]
     assert response_schema["discriminator"]["propertyName"] == "mode"
     assert response_schema["discriminator"]["mapping"] == {
@@ -238,3 +246,20 @@ def test_response_schema_rejects_counts_from_other_mode(client, video, area):
     body["counts"] = {"up": 0, "down": 0} if area else {"entered": 0, "exited": 0}
     with pytest.raises(ValidationError):
         TypeAdapter(AnalysisResponse).validate_python(body)
+
+
+def test_application_base_path_and_docs(client):
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == f"{api.BASE_PATH}/"
+    response = client.get(api.BASE_PATH, follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"].endswith(f"{api.BASE_PATH}/")
+    docs = client.get(f"{api.BASE_PATH}/docs")
+    assert docs.status_code == 200
+    assert f"{api.BASE_PATH}/openapi.json" in docs.text
+    assert client.get(f"{api.BASE_PATH}/redoc").status_code == 200
+    schema = client.get(f"{api.BASE_PATH}/openapi.json").json()
+    assert set(schema["paths"]) == {f"{api.BASE_PATH}/health", f"{api.BASE_PATH}/analyze"}
+    assert client.get("/health").status_code == 404
+    assert client.post("/analyze").status_code == 404

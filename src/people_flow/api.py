@@ -10,8 +10,8 @@ from threading import BoundedSemaphore, Lock
 from uuid import uuid4
 
 import cv2
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
@@ -20,12 +20,22 @@ from .assets import model_path
 from .detection import make_detector
 from .pipeline import VideoConfig, process_video
 
-app = FastAPI(title="People Flow", version=__version__)
+BASE_PATH = "/video-analysis"
+app = FastAPI(
+    title="People Flow",
+    version=__version__,
+    docs_url=f"{BASE_PATH}/docs",
+    redoc_url=f"{BASE_PATH}/redoc",
+    openapi_url=f"{BASE_PATH}/openapi.json",
+)
+router = APIRouter(prefix=BASE_PATH)
 cv2.setNumThreads(2)
 ROOT = Path(__file__).parent
 WEB_APP = ROOT / "web" / "app"
-app.mount("/assets", StaticFiles(directory=WEB_APP / "assets", check_dir=False), name="assets")
-app.mount("/fonts", StaticFiles(directory=ROOT / "web" / "fonts"), name="fonts")
+app.mount(
+    f"{BASE_PATH}/assets", StaticFiles(directory=WEB_APP / "assets", check_dir=False), name="assets"
+)
+app.mount(f"{BASE_PATH}/fonts", StaticFiles(directory=ROOT / "web" / "fonts"), name="fonts")
 MAX_BYTES = 128 * 1024 * 1024
 RESULT_FILES = {
     "annotated.webm": "video/webm",
@@ -71,18 +81,23 @@ def create_job() -> tuple[str, Path]:
 
 
 @app.get("/", include_in_schema=False)
+def redirect_to_app():
+    return RedirectResponse(f"{BASE_PATH}/")
+
+
+@router.get("/", include_in_schema=False)
 def index():
     if not (WEB_APP / "index.html").is_file():
         raise HTTPException(503, "Build the web interface: cd frontend && npm ci && npm run build")
     return FileResponse(WEB_APP / "index.html")
 
 
-@app.get("/health")
+@router.get("/health")
 def health():
     return {"status": "ok", "yolox_ready": model_path().is_file(), "detectors": ["yolox", "hog"]}
 
 
-@app.post(
+@router.post(
     "/analyze",
     response_model=AnalysisResponse,
     summary="Обработать видео и посчитать людей",
@@ -139,7 +154,7 @@ def analyze(
         return {
             **report,
             "result_id": key,
-            "files": {name: f"/results/{key}/{name}" for name in RESULT_FILES},
+            "files": {name: f"{BASE_PATH}/results/{key}/{name}" for name in RESULT_FILES},
         }
     except FileNotFoundError:
         raise HTTPException(503, "Run people-flow setup to download the YOLOX model") from None
@@ -153,7 +168,7 @@ def analyze(
         CAPACITY.release()
 
 
-@app.get("/results/{result_id}/{filename}", include_in_schema=False)
+@router.get("/results/{result_id}/{filename}", include_in_schema=False)
 def result(result_id: str, filename: str):
     if not re.fullmatch(r"[a-f0-9]{32}", result_id) or filename not in RESULT_FILES:
         raise HTTPException(404, "Unknown result")
@@ -161,3 +176,6 @@ def result(result_id: str, filename: str):
     if not path.is_file():
         raise HTTPException(404, "Result not found or expired")
     return FileResponse(path, media_type=RESULT_FILES[filename])
+
+
+app.include_router(router)
