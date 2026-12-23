@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People Flow – люди на видео</title>
+<style>
+  :root{font:16px/1.5 system-ui,sans-serif;color:#142333;background:#f2f5f8}
+  *{box-sizing:border-box}body{margin:0}main{max-width:1180px;margin:40px auto;padding:0 24px}
+  h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.04em;margin:8px 0}h2{font-size:20px;margin-top:0}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.13em;color:#527084}.intro{max-width:720px;color:#527084}
+  .grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:24px;margin-top:30px}
+  .card{background:white;border:1px solid #dfe6ed;border-radius:20px;padding:24px;box-shadow:0 10px 24px #182f4710}
+  label{display:block;font-weight:600;margin:18px 0 6px}input,select,button{font:inherit}
+  input[type=file],select,input[type=number]{width:100%;padding:10px;border:1px solid #ccd8e1;border-radius:8px;background:white}
+  input[type=range]{width:100%}button{border:0;border-radius:9px;padding:12px 16px;cursor:pointer;background:#0d746c;color:white;font-weight:650}
+  button:disabled{opacity:.5;cursor:wait}.secondary{background:#e8f3f1;color:#17675f;width:100%;margin-top:10px}.primary{width:100%;margin-top:24px}
+  .hint{font-size:13px;color:#637a8b}.stage{position:relative;background:#152330;border-radius:10px;overflow:hidden;min-height:180px}
+  video{display:block;width:100%;height:auto}.line{position:absolute;height:2px;background:#ffe556;left:0;right:0;top:72%;pointer-events:none}
+  #status{min-height:26px;margin:15px 0;color:#3b5f74}#error{white-space:pre-wrap;color:#9e252c}#warning{color:#805600;background:#fff2cf;padding:10px;border-radius:8px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.stat{padding:14px;background:#f2f7f8;border-radius:12px}
+  .value{font-size:30px;font-weight:750}.stat span{font-size:12px;color:#527084}.links{display:flex;flex-wrap:wrap;gap:14px}a{color:#0d746c}
+  [hidden]{display:none!important}.footer{margin-top:22px;color:#637a8b;font-size:13px}
+  @media(max-width:850px){.grid{grid-template-columns:1fr}main{margin:24px auto}.stats{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main>
+  <div class="eyebrow">PEOPLE FLOW</div>
+  <h1>Люди на видео</h1>
+  <p class="intro">Выбери видео, поставь линию и посчитай пересечения в двух направлениях. Результат – видео с рамками и ID людей и отчёт по каждому событию.</p>
+  <div class="grid">
+    <form class="card" id="form">
+      <h2>Настройки анализа</h2>
+      <label for="file">Видео</label><input id="file" type="file" accept="video/*">
+      <button class="secondary" id="example" type="button">Взять пример с переходом</button>
+      <p class="hint">Видео до 128 МиБ. Камера должна оставаться неподвижной.</p>
+      <label for="detector">Детектор</label><select id="detector"><option value="yolox">YOLOX – нейросетевой</option><option value="hog">OpenCV HOG – базовый</option></select>
+      <label for="line">Положение линии: <output id="line-value">72%</output></label><input id="line" type="range" min="5" max="95" value="72">
+      <p class="hint">Для пересечения используем нижнюю центральную точку рамки человека.</p>
+      <label for="confidence">Порог детекции</label><input id="confidence" type="number" min="0.05" max="0.95" step="0.05" value="0.35">
+      <label for="frames">Максимум кадров</label><input id="frames" type="number" min="1" max="3600" value="900">
+      <button class="primary" id="submit" type="submit">Посчитать людей</button>
+      <p class="hint" id="model-status"></p>
+    </form>
+    <section class="card">
+      <h2 id="video-title">Исходное видео</h2>
+      <div class="stage"><video id="video" controls playsinline></video><div class="line" id="counting-line"></div></div>
+      <div id="status" role="status">Загрузи видео или выбери готовый пример.</div>
+      <div id="error" role="alert"></div><p id="warning" hidden></p>
+      <div id="results" hidden>
+        <div class="stats">
+          <div class="stat"><div class="value" id="down">0</div><span>Сверху вниз</span></div>
+          <div class="stat"><div class="value" id="up">0</div><span>Снизу вверх</span></div>
+          <div class="stat"><div class="value" id="tracks">0</div><span>Подтверждённых траекторий</span></div>
+        </div>
+        <div class="links" id="downloads"></div>
+        <p class="hint">ID относится к траектории внутри этого видео. Повторный проход человека считается новым событием.</p>
+      </div>
+    </section>
+  </div>
+  <div class="footer">Демо: переход Yonge &amp; Dundas, Raysonho, CC0. Нейросеть YOLOX-s запускается через OpenCV DNN.</div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  let selected = null;
+  let previewUrl = null;
+  function setBusy(busy) {
+    for (const control of $('form').querySelectorAll('input, select, button')) control.disabled = busy;
+  }
+  function showSource(blob) {
+    selected = blob;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(blob);
+    $('video').src = previewUrl;
+    $('video-title').textContent = 'Исходное видео';
+    $('counting-line').hidden = false;
+    $('results').hidden = true;
+    $('warning').hidden = true;
+    $('error').textContent = '';
+    $('status').textContent = 'Выбери линию и запусти анализ.';
+  }
+  $('file').onchange = () => { if ($('file').files[0]) showSource($('file').files[0]); };
+  $('line').oninput = () => {
+    $('line-value').textContent = $('line').value + '%';
+    $('counting-line').style.top = $('line').value + '%';
+  };
+  $('example').onclick = async () => {
+    $('example').disabled = true;
+    try {
+      const response = await fetch('/example');
+      if (!response.ok) throw new Error('Не удалось загрузить пример.');
+      showSource(await response.blob());
+      $('file').value = '';
+    } catch (error) { $('error').textContent = error.message; }
+    finally { $('example').disabled = false; }
+  };
+  $('form').onsubmit = async event => {
+    event.preventDefault();
+    if (!selected) { $('error').textContent = 'Сначала выбери видео.'; return; }
+    if (selected.size > 128 * 1024 * 1024) { $('error').textContent = 'Видео должно быть не больше 128 МиБ.'; return; }
+    const data = new FormData();
+    data.append('file', selected, 'input.video');
+    data.append('detector', $('detector').value);
+    data.append('line_y', Number($('line').value) / 100);
+    data.append('confidence', $('confidence').value);
+    data.append('max_frames', $('frames').value);
+    setBusy(true);
+    $('error').textContent = '';
+    $('status').textContent = 'Обрабатываю видео… Это может занять несколько минут.';
+    try {
+      const response = await fetch('/analyze', {method:'POST', body:data});
+      const result = await response.json();
+      if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Проверь параметры видео.');
+      $('video').src = result.files['annotated.webm'];
+      $('video-title').textContent = 'Результат анализа';
+      $('counting-line').hidden = true;
+      $('down').textContent = result.counts.down;
+      $('up').textContent = result.counts.up;
+      $('tracks').textContent = result.confirmed_track_ids;
+      $('status').textContent = `Обработано ${result.frames_processed} кадров за ${result.processing_seconds.toFixed(1)} с.`;
+      $('warning').hidden = !result.truncated;
+      $('warning').textContent = 'Обработана только первая часть видео: достигнут заданный максимум кадров.';
+      $('downloads').replaceChildren();
+      for (const [name, url] of Object.entries(result.files)) {
+        const link = document.createElement('a'); link.href = url; link.textContent = name;
+        link.download = name; $('downloads').append(link);
+      }
+      $('results').hidden = false;
+    } catch (error) { $('error').textContent = error.message; $('status').textContent = 'Анализ не завершён.'; }
+    finally { setBusy(false); }
+  };
+  fetch('/health').then(response=>response.json()).then(health=>{
+    $('model-status').textContent = health.yolox_ready ? 'YOLOX готов к работе.' : 'Для YOLOX сначала выполни: uv run people-flow setup. HOG работает без загрузки модели.';
+  });
+</script>
+</html>

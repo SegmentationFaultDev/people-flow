@@ -8,3 +8,7 @@ artifacts/
 *.tar.gz
 *.zip
 .DS_Store
+.idea/
+models/
+outputs/
+dist/

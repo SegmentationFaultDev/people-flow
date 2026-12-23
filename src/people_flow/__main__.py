@@ -1,0 +1,50 @@
+"""Command-line model setup and video analysis."""
+
+import argparse
+import json
+from pathlib import Path
+
+import cv2
+
+from .assets import model_path, prepare_model
+from .detection import make_detector
+from .pipeline import VideoConfig, process_video
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="people-flow")
+    commands = parser.add_subparsers(dest="command", required=True)
+    setup = commands.add_parser("setup", help="Download and verify the Apache-2.0 YOLOX weights")
+    setup.add_argument("--weights", type=Path, default=model_path())
+    analyze = commands.add_parser("analyze", help="Track people and count line crossings")
+    analyze.add_argument("video", type=Path)
+    analyze.add_argument("--output", type=Path, default=Path("outputs/analysis"))
+    analyze.add_argument("--detector", choices=("yolox", "hog"), default="yolox")
+    analyze.add_argument("--weights", type=Path, default=model_path())
+    analyze.add_argument("--line-y", type=float, default=0.72)
+    analyze.add_argument("--confidence", type=float, default=0.35)
+    analyze.add_argument("--max-frames", type=int, default=900)
+    args = parser.parse_args()
+    cv2.setNumThreads(2)
+    try:
+        if args.command == "setup":
+            print(prepare_model(args.weights))
+            return
+        if not 0 < args.confidence < 1:
+            raise ValueError("Confidence must be between zero and one")
+        if args.output.exists() and any(args.output.iterdir()):
+            raise ValueError("Use an empty output directory to preserve previous reports")
+        detector = make_detector(args.detector, args.weights, args.confidence)
+        config = VideoConfig(line_y=args.line_y, max_frames=args.max_frames)
+        report = process_video(args.video, args.output, detector, config)
+        print(
+            json.dumps(
+                {key: report[key] for key in ("counts", "frames_processed", "truncated")}, indent=2
+            )
+        )
+    except (ValueError, FileNotFoundError, RuntimeError, cv2.error, OSError) as error:
+        parser.exit(2, f"people-flow: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

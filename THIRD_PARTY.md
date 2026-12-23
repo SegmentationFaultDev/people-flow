@@ -1,29 +1,31 @@
-# Данные, модели и материалы
+# Сторонние материалы
 
-Наши исходники – [MIT](LICENSE). Эта лицензия не заменяет условия данных и моделей.
+## YOLOX-s ONNX
 
-- **MVTec AD**: Paul Bergmann, Michael Fauser, David Sattlegger, Carsten Steger,
-  *MVTec AD — A Comprehensive Real-World Dataset for Unsupervised Anomaly Detection*,
-  CVPR 2019. [Официальная страница](https://www.mvtec.com/research-teaching/datasets/mvtec-ad),
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
-  В Git включены три выбранные тестовые фотографии и две маски для локального
-  демо, с исходными контрольными суммами и атрибуцией в
-  [web/examples](src/defect_inspection/web/examples/ATTRIBUTION.md).
-  Они и производные `docs/demo.gif` / `docs/preview.png` – CC BY-NC-SA 4.0.
-  Полный датасет и исходные фотографии в release не входят.
-  Банк признаков и шаблон, полученные из MVTec AD, предназначены для некоммерческого
-  учебного использования с соблюдением исходных условий, отдельно от MIT-кода.
-- **Зеркало**: [Voxel51/mvtec-ad](https://huggingface.co/datasets/Voxel51/mvtec-ad),
-  ревизия `30a183a3b96e3aef953f230784b123b719b09d97`.
-  В `fiftyone.yml` зеркала указана другая лицензия; используем условия
-  оригинального MVTec AD, подтверждённые также карточкой зеркала.
-- **ResNet18**: готовые ImageNet-1K веса
-  [torchvision ResNet18 IMAGENET1K_V1](https://pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html).
-  Веса загружаются torchvision с официального сервера PyTorch и не перераспространяются
-  в release. Код torchvision – BSD-3-Clause; условия исходных данных ImageNet
-  следует учитывать отдельно.
-- Синтетические изображения и маски созданы нашим генератором; к ним применяется MIT.
-  Они не являются фотографиями MVTec AD. Основной GIF теперь использует реальные
-  фотографии и лицензируется отдельно, как указано выше.
-- Идея визуального контроля аномалий: [OpenCV.org, Top Computer Vision Projects](https://opencv.org/blog/top-computer-vision-projects/).
-  Реализация проекта написана отдельно; код из учебных руководств не копировался.
+Источник: [OpenCV Zoo, object_detection_yolox](https://github.com/opencv/opencv_zoo/tree/a74cdfad334b102cbd8daed769fbe1d4cb1c327a/models/object_detection_yolox).
+Модель `object_detection_yolox_2022nov.onnx`, лицензия Apache 2.0.
+Весов в репозитории нет; `people-flow setup` скачивает их отдельно.
+
+SHA-256: `c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063`.
+Размер: 35 858 002 байта. Источник, закреплённая ревизия и проверка целостности
+находятся в `src/people_flow/assets.py`.
+Описание и текст лицензии доступны в исходном каталоге модели.
+
+## Демонстрационное видео
+
+`src/people_flow/web/demo.webm` – фрагмент 00:20–00:32 исходного ролика
+[DiagonalCrosswalkYongeDundas.webm](https://commons.wikimedia.org/wiki/File:DiagonalCrosswalkYongeDundas.webm).
+Автор: Raysonho. Лицензия: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+Изменения: обрезка, удаление звука, уменьшение до 960×540, 12 кадров/с, кодирование VP9.
+`docs/preview.jpg` и `docs/demo.gif` получены из этого фрагмента с рамками и счётчиками приложения.
+
+## Идея
+
+[OpenCV People Counter – PyImageSearch](https://pyimagesearch.com/2018/08/13/opencv-people-counter/),
+Adrian Rosebrock, 2018. Используется как источник идеи «детекция → трекинг → пересечение линии».
+Код, фотографии и обученные веса из статьи в проект не включены.
+
+## Библиотеки
+
+OpenCV – Apache 2.0; NumPy и SciPy – BSD; FastAPI, Uvicorn и python-multipart – MIT.
+Каждая библиотека распространяется на условиях своей лицензии; они не заменяются лицензией кода проекта.

@@ -1,0 +1,119 @@
+{
+  "counts": {
+    "up": 7,
+    "down": 7
+  },
+  "events": [
+    {
+      "frame": 23,
+      "time_seconds": 1.9166666666666667,
+      "track_id": 4,
+      "direction": "up"
+    },
+    {
+      "frame": 56,
+      "time_seconds": 4.666666666666667,
+      "track_id": 26,
+      "direction": "down"
+    },
+    {
+      "frame": 62,
+      "time_seconds": 5.166666666666667,
+      "track_id": 26,
+      "direction": "up"
+    },
+    {
+      "frame": 72,
+      "time_seconds": 6.0,
+      "track_id": 34,
+      "direction": "up"
+    },
+    {
+      "frame": 73,
+      "time_seconds": 6.083333333333333,
+      "track_id": 23,
+      "direction": "up"
+    },
+    {
+      "frame": 97,
+      "time_seconds": 8.083333333333334,
+      "track_id": 30,
+      "direction": "up"
+    },
+    {
+      "frame": 101,
+      "time_seconds": 8.416666666666666,
+      "track_id": 30,
+      "direction": "down"
+    },
+    {
+      "frame": 101,
+      "time_seconds": 8.416666666666666,
+      "track_id": 53,
+      "direction": "down"
+    },
+    {
+      "frame": 108,
+      "time_seconds": 9.0,
+      "track_id": 42,
+      "direction": "down"
+    },
+    {
+      "frame": 116,
+      "time_seconds": 9.666666666666666,
+      "track_id": 53,
+      "direction": "up"
+    },
+    {
+      "frame": 124,
+      "time_seconds": 10.333333333333334,
+      "track_id": 33,
+      "direction": "down"
+    },
+    {
+      "frame": 136,
+      "time_seconds": 11.333333333333334,
+      "track_id": 45,
+      "direction": "down"
+    },
+    {
+      "frame": 138,
+      "time_seconds": 11.5,
+      "track_id": 67,
+      "direction": "down"
+    },
+    {
+      "frame": 139,
+      "time_seconds": 11.583333333333334,
+      "track_id": 63,
+      "direction": "up"
+    }
+  ],
+  "detector": "yolox",
+  "frames_processed": 144,
+  "source_fps": 12.0,
+  "duration_seconds": 12.0,
+  "width": 960,
+  "height": 540,
+  "line_y": 0.72,
+  "dead_band": 0.02,
+  "anchor": "bounding_box_bottom_center",
+  "confirmed_track_ids": 69,
+  "truncated": false,
+  "processing_seconds": 21.239228917009314,
+  "processing_fps": 6.779907150239265,
+  "latency": {
+    "percentiles_ms": {
+      "p50": 143.7652915,
+      "p90": 170.6779876,
+      "p95": 191.2706875,
+      "p98": 204.62767286,
+      "p99": 206.26188198
+    },
+    "warmup_frames": 20,
+    "observations": 124,
+    "method": "numpy.percentile, linear interpolation, individual frame operations",
+    "scope": "detection, tracking, counting, drawing and writer.write; excludes decoding and final encoder flush",
+    "tail_limit": true
+  }
+}

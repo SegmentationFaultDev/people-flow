@@ -7,3 +7,9 @@ tests
 __pycache__
 .pytest_cache
 .ruff_cache
+.idea
+models
+outputs
+artifacts
+scripts
+dist
