@@ -218,7 +218,7 @@
               <p>Выберите файл или откройте готовый пример, чтобы настроить линию подсчёта.</p>
             </div>
             <video id="video" controls playsinline hidden></video>
-            <div class="counting-line" id="counting-line"><span>Линия подсчёта</span></div>
+            <div class="counting-line" id="counting-line" hidden><span>Линия подсчёта</span></div>
           </div>
           <div class="status-row"><span class="dot status-dot" id="status-dot" aria-hidden="true"></span><div id="status" role="status">Загрузите видео или выберите готовый пример.</div></div>
           <p class="notice notice-error" id="error" role="alert" hidden></p>
@@ -283,7 +283,7 @@
       const percentage = $('line').value + '%';
       $('line-value').textContent = percentage;
       $('counting-line').style.top = percentage;
-      $('counting-line').hidden = false;
+      $('counting-line').hidden = !previewUrl;
       const video = $('video');
       if (!previewUrl || video.src === previewUrl) return;
 
