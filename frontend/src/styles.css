@@ -110,18 +110,6 @@ svg {
   text-decoration: none;
   border-bottom: 2px solid var(--green);
 }
-.local-label {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.local-label svg {
-  width: 15px;
-  height: 15px;
-}
 main {
   max-width: 1280px;
   padding: 30px 40px 40px;
@@ -560,9 +548,6 @@ video {
   }
   .page-heading {
     align-items: flex-start;
-  }
-  .local-label {
-    display: none;
   }
 }
 @media (max-width: 520px) {

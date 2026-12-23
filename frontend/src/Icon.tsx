@@ -1,14 +1,7 @@
 import type { ReactElement } from 'react';
 
 type IconName =
-  | 'brand'
-  | 'device'
-  | 'enter'
-  | 'exit'
-  | 'people'
-  | 'play'
-  | 'upload'
-  | 'video';
+  'brand' | 'enter' | 'exit' | 'people' | 'play' | 'upload' | 'video';
 interface IconProps {
   name: IconName;
   className?: string;
@@ -20,12 +13,6 @@ export function Icon({ name, className }: IconProps): ReactElement {
       <>
         <circle cx="8" cy="7" r="2.5" />
         <path d="M3 19v-3a5 5 0 0 1 10 0v3M16 5l5 4-5 4M16 17h5" />
-      </>
-    ),
-    device: (
-      <>
-        <rect x="3" y="4" width="18" height="13" rx="2" />
-        <path d="M8 21h8M12 17v4" />
       </>
     ),
     enter: <path d="M12 4v15M6 13l6 6 6-6" />,

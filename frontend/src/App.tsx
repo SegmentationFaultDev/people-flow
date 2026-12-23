@@ -145,10 +145,6 @@ export function App(): ReactElement {
           <a className="nav-link" href="#analysis" aria-current="page">
             Анализ видео
           </a>
-          <span className="local-label">
-            <Icon name="device" />
-            На вашем устройстве
-          </span>
         </div>
       </header>
       <main>
