@@ -1,0 +1,35 @@
+{
+  "dataset": "MVTec AD",
+  "category": "bottle",
+  "split": "official test",
+  "copyright": "MVTec Software GmbH",
+  "license": "CC-BY-NC-SA-4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "source": "https://www.mvtec.com/research-teaching/datasets/mvtec-ad",
+  "mirror": "Voxel51/mvtec-ad",
+  "revision": "30a183a3b96e3aef953f230784b123b719b09d97",
+  "modifications": "Source PNG images and masks are unchanged; generated README media resize images and overlay model output.",
+  "examples": {
+    "good": {
+      "file": "good.png",
+      "source_path": "test/good/000-95.png",
+      "sha256": "9e7bfe658efe9b6db2607a96405b4ac6880936eaf93b89c85bcd311122ceb57b"
+    },
+    "broken": {
+      "file": "broken.png",
+      "source_path": "test/broken_large/000-94.png",
+      "sha256": "11a691a06a33dd78c5fcab6a822caa48c0d72f27f660e19f5abd9b5aa392b0eb",
+      "mask_file": "broken_mask.png",
+      "mask_source_path": "ground_truth/broken_large/000-94_mask.png",
+      "mask_sha256": "e0c99ed15df25c67ad48505a3c50682172d49115650b8d0bdafa687e3c48c7c5"
+    },
+    "contamination": {
+      "file": "contamination.png",
+      "source_path": "test/contamination/000-96.png",
+      "sha256": "fe2e96a8cba624ace02985481197ee8ab112d2a2faa4b79f137ace2c452eb4ea",
+      "mask_file": "contamination_mask.png",
+      "mask_source_path": "ground_truth/contamination/000-96_mask.png",
+      "mask_sha256": "cfe36811f8cce820e7f154da92428e95686b2611602b875f7e40081814363456"
+    }
+  }
+}

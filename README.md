@@ -8,10 +8,12 @@
 
 [Запустить демо](#запуск) · [Результаты](reports/bottle/metrics.json) · [Методика](docs/methodology.md) · [Разбор ошибок](docs/errors.md)
 
-![Работа OpenCV-модели на синтетических деталях: исходное изображение, карта аномалий и разметка](docs/demo.gif)
+![Работа OpenCV-модели на реальных фотографиях MVTec AD bottle: фото, карта аномалий и разметка](docs/demo.gif)
 
-*На иллюстрации – программно созданные детали. Карты получены реальным запуском модели.
-Оценка на настоящих фотографиях MVTec AD приведена отдельно ниже.*
+*На иллюстрации – реальные фотографии MVTec AD bottle: норма, скол и загрязнение.
+Карты получены запуском OpenCV-модели. Фото и производные иллюстрации:
+MVTec Software GmbH, [CC BY-NC-SA 4.0](src/defect_inspection/web/examples/ATTRIBUTION.md).
+Это выбранные примеры из опубликованного test; полная оценка приведена ниже.*
 
 ## Результат на MVTec AD
 
@@ -70,8 +72,10 @@ uv run uvicorn defect_inspection.api:app --host 127.0.0.1 --port 8000
 
 Открой **http://127.0.0.1:8000**. Выбери готовый пример или загрузи PNG/JPEG.
 Демо показывает решение, карту аномалий, прямоугольники и время обработки.
-Готовые примеры подходят моделям `synthetic`; для `bottle` нужны изображения бутылок
-из соответствующей категории MVTec AD. Публичного размещения демо нет.
+По умолчанию открывается реальная фотография со сколом и модель `bottle/opencv`.
+Три реальные фотографии уже включены в репозиторий; скачивать весь датасет для демо
+не нужно. Отдельно доступны синтетические детали. При нажатии на пример интерфейс
+выбирает нужную категорию, сохраняя подход OpenCV или ResNet18. Публичного размещения демо нет.
 
 Для OpenCV-модели скачивание дополнительных весов не требуется. При первом запуске
 ResNet18 torchvision скачает официальные ImageNet-веса, около 45 МБ.
@@ -81,10 +85,10 @@ ResNet18 torchvision скачает официальные ImageNet-веса, о
 API-документация: **http://127.0.0.1:8000/docs**.
 
 ```bash
-curl -o example.png http://127.0.0.1:8000/example/scratch
+curl -o example.png http://127.0.0.1:8000/example/real/broken
 curl -X POST http://127.0.0.1:8000/predict \
   -F file=@example.png \
-  -F model=synthetic/opencv
+  -F model=bottle/opencv
 ```
 
 Ответ содержит `defective`, `score`, `threshold`, `boxes`, `latency_ms`,
@@ -102,6 +106,7 @@ uv run python -m defect_inspection download --data data/bottle
 uv run python -m defect_inspection train --data data/bottle --output artifacts/bottle
 uv run python -m defect_inspection evaluate --data data/bottle --output artifacts/bottle --reports reports/bottle
 uv run python -m defect_inspection benchmark --data data/bottle --output artifacts/bottle --reports reports/bottle
+uv run python scripts/make_media.py
 ```
 
 Загрузка использует закреплённую ревизию публичного зеркала Voxel51 и скачивает
@@ -115,7 +120,7 @@ uv run python -m defect_inspection benchmark --data data/bottle --output artifac
 uv run python -m defect_inspection synthetic
 uv run python -m defect_inspection train --data data/synthetic --output artifacts/synthetic
 uv run python -m defect_inspection evaluate --data data/synthetic --output artifacts/synthetic --reports reports/synthetic
-uv run python scripts/make_media.py
+uv run python scripts/make_media.py --dataset synthetic
 ```
 
 Генератор требует пустой каталог назначения, чтобы случайно не смешать наборы.
@@ -128,7 +133,7 @@ uv run python scripts/make_media.py
 
 ```bash
 uv run python -m defect_inspection predict example.png \
-  --model artifacts/synthetic/opencv --save prediction.png
+  --model artifacts/bottle/opencv --save prediction.png
 ```
 
 ## Проверки и контейнер
@@ -155,5 +160,6 @@ GitHub Actions запускает проверки, повторяет синт�
 
 Код и собственные синтетические иллюстрации – [MIT](LICENSE).
 MVTec AD – **CC BY-NC-SA 4.0**, для некоммерческого использования.
-Его условия относятся отдельно к данным и полученным из них артефактам.
+Его условия относятся отдельно к данным, выбранным реальным фотографиям демо,
+производным GIF/PNG и полученным из данных артефактам.
 Источники, ревизии и условия готовых весов: [THIRD_PARTY.md](THIRD_PARTY.md).

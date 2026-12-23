@@ -19,6 +19,7 @@ from .models import load_model
 app = FastAPI(title="Industrial Defect Inspection", version="0.1.0")
 cv2.setNumThreads(2)
 ROOT = Path(__file__).parent
+REAL_EXAMPLES = ("good", "broken", "contamination")
 MODEL_IDS = ("synthetic/opencv", "synthetic/resnet18-knn", "bottle/opencv", "bottle/resnet18-knn")
 MAX_BYTES = 8 * 1024 * 1024
 MAX_PIXELS = 16_000_000
@@ -61,6 +62,13 @@ def example(defect: str):
         raise HTTPException(404, "Unknown example")
     image, _ = synthetic_image(99971, defect)
     return Response(png(image), media_type="image/png")
+
+
+@app.get("/example/real/{defect}", include_in_schema=False)
+def real_example(defect: str):
+    if defect not in REAL_EXAMPLES:
+        raise HTTPException(404, "Unknown real example")
+    return FileResponse(ROOT / "web" / "examples" / f"{defect}.png", media_type="image/png")
 
 
 @app.post("/predict")

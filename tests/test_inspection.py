@@ -1,5 +1,7 @@
 from io import BytesIO
+import hashlib
 import json
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -136,7 +138,7 @@ def client(fitted, monkeypatch):
     get_model.cache_clear()
 
 
-def test_api_accepts_real_png_and_returns_localization(client):
+def test_api_accepts_png_and_returns_localization(client):
     example = client.get("/example/contamination")
     response = client.post("/predict", files={"file": ("part.png", example.content, "image/png")})
     assert response.status_code == 200
@@ -146,6 +148,27 @@ def test_api_accepts_real_png_and_returns_localization(client):
     assert payload["boxes"] and payload["overlay"]
     assert "synthetic/opencv" in client.get("/health").json()["ready_models"]
     assert client.get("/").status_code == 200
+
+
+@pytest.mark.parametrize("kind", ["good", "broken", "contamination"])
+def test_real_examples_are_unchanged_images_from_the_published_test(client, kind):
+    from defect_inspection.api import ROOT
+
+    source = ROOT / "web" / "examples"
+    entry = json.loads((source / "manifest.json").read_text())["examples"][kind]
+    split = json.loads((Path(__file__).parents[1] / "reports/bottle/split.json").read_text())
+    test_hashes = {item["path"]: item["sha256"] for item in split["test"]}
+    response = client.get(f"/example/real/{kind}")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    digest = hashlib.sha256(response.content).hexdigest()
+    assert digest == entry["sha256"] == test_hashes[entry["source_path"]]
+    image = cv2.imdecode(np.frombuffer(response.content, np.uint8), cv2.IMREAD_COLOR)
+    assert image.shape == (900, 900, 3)
+    if "mask_file" in entry:
+        mask_hashes = {item["path"]: item["sha256"] for item in split["masks"]}
+        digest = hashlib.sha256((source / entry["mask_file"]).read_bytes()).hexdigest()
+        assert digest == entry["mask_sha256"] == mask_hashes[entry["mask_source_path"]]
 
 
 @pytest.mark.parametrize("content,status", [(b"not an image", 400), (b"x" * (MAX_BYTES + 1), 413)])
@@ -167,6 +190,7 @@ def test_api_model_errors_are_explicit(client):
     content = client.get("/example/good").content
     assert client.post("/predict").status_code == 422
     assert client.get("/example/unknown").status_code == 404
+    assert client.get("/example/real/unknown").status_code == 404
     for model, status in [("../secret", 400), ("bottle/opencv", 503)]:
         response = client.post(
             "/predict", data={"model": model}, files={"file": ("x.png", content)}

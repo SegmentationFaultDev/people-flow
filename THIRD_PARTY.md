@@ -6,7 +6,11 @@
   *MVTec AD — A Comprehensive Real-World Dataset for Unsupervised Anomaly Detection*,
   CVPR 2019. [Официальная страница](https://www.mvtec.com/research-teaching/datasets/mvtec-ad),
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
-  Исходные фотографии и маски не включены в Git или release.
+  В Git включены три выбранные тестовые фотографии и две маски для локального
+  демо, с исходными контрольными суммами и атрибуцией в
+  [web/examples](src/defect_inspection/web/examples/ATTRIBUTION.md).
+  Они и производные `docs/demo.gif` / `docs/preview.png` – CC BY-NC-SA 4.0.
+  Полный датасет и исходные фотографии в release не входят.
   Банк признаков и шаблон, полученные из MVTec AD, предназначены для некоммерческого
   учебного использования с соблюдением исходных условий, отдельно от MIT-кода.
 - **Зеркало**: [Voxel51/mvtec-ad](https://huggingface.co/datasets/Voxel51/mvtec-ad),
@@ -18,7 +22,8 @@
   Веса загружаются torchvision с официального сервера PyTorch и не перераспространяются
   в release. Код torchvision – BSD-3-Clause; условия исходных данных ImageNet
   следует учитывать отдельно.
-- Синтетические изображения, маски и иллюстрации демо созданы нашим генератором;
-  к ним применяется MIT. Они не являются фотографиями MVTec AD.
+- Синтетические изображения и маски созданы нашим генератором; к ним применяется MIT.
+  Они не являются фотографиями MVTec AD. Основной GIF теперь использует реальные
+  фотографии и лицензируется отдельно, как указано выше.
 - Идея визуального контроля аномалий: [OpenCV.org, Top Computer Vision Projects](https://opencv.org/blog/top-computer-vision-projects/).
   Реализация проекта написана отдельно; код из учебных руководств не копировался.
