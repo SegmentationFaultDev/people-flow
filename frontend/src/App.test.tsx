@@ -186,6 +186,11 @@ describe('People Flow interface', () => {
     expect(
       screen.getByLabelText<HTMLInputElement>('Видео для анализа').disabled,
     ).toBe(true);
+    expect(
+      screen.getByRole<HTMLSelectElement>('combobox', {
+        name: 'Метод обнаружения',
+      }).disabled,
+    ).toBe(true);
     await act(async () =>
       finish(jsonResponse({ detail: 'Видео не декодируется' }, 422)),
     );
@@ -237,5 +242,67 @@ describe('People Flow interface', () => {
     expect(screen.getByRole('alert').textContent).toContain(
       'Не удалось подключиться',
     );
+  });
+
+  it('switches to HOG, clears the previous result and submits the selected detector', async () => {
+    const { container } = render(<App />);
+    await uploadVideo();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Посчитать людей' }),
+    );
+    await screen.findByRole('link', { name: 'Отчёт JSON' });
+    const selector = screen.getByRole<HTMLSelectElement>('combobox', {
+      name: 'Метод обнаружения',
+    });
+    expect(selector.value).toBe('yolox');
+    await userEvent.selectOptions(selector, 'hog');
+    expect(selector.value).toBe('hog');
+    expect(screen.queryByRole('link', { name: 'Отчёт JSON' })).toBeNull();
+    expect(
+      [...container.querySelectorAll('.metric-value')].map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(['–', '–', '–']);
+    expect(container.querySelector('video')!.getAttribute('src')).toMatch(
+      /^blob:/,
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Посчитать людей' }),
+    );
+    await screen.findByRole('link', { name: 'Отчёт JSON' });
+    const calls = analyzeCalls();
+    expect(calls).toHaveLength(2);
+    expect((calls[1][1]?.body as FormData).get('detector')).toBe('hog');
+  });
+
+  it('allows HOG analysis when YOLOX weights are missing and restores its warning on switching back', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ yolox_ready: false }));
+    render(<App />);
+    await screen.findByText('Модель не загружена');
+    expect(
+      screen.getByText(/Для YOLOX-s сначала установите модель/),
+    ).toBeTruthy();
+    const selector = screen.getByRole('combobox', {
+      name: 'Метод обнаружения',
+    });
+    await userEvent.selectOptions(selector, 'hog');
+    await screen.findByText('Готов к анализу');
+    expect(
+      screen.queryByText(/Для YOLOX-s сначала установите модель/),
+    ).toBeNull();
+    await uploadVideo();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Посчитать людей' }),
+    );
+    await screen.findByRole('link', { name: 'Отчёт JSON' });
+    expect((analyzeCalls()[0][1]?.body as FormData).get('detector')).toBe(
+      'hog',
+    );
+    await userEvent.selectOptions(selector, 'yolox');
+    await screen.findByText('Модель не загружена');
+    expect(screen.queryByRole('link', { name: 'Отчёт JSON' })).toBeNull();
+    expect(
+      screen.getByText(/Для YOLOX-s сначала установите модель/),
+    ).toBeTruthy();
   });
 });

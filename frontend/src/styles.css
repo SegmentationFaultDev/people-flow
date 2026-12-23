@@ -26,12 +26,14 @@ body {
   margin: 0;
 }
 button,
-input {
+input,
+select {
   font: inherit;
 }
 button,
 a,
-input {
+input,
+select {
   -webkit-tap-highlight-color: transparent;
 }
 button {
@@ -51,7 +53,8 @@ button:disabled {
 }
 button,
 a,
-input {
+input,
+select {
   outline-offset: 4px;
 }
 :focus-visible {
@@ -356,7 +359,8 @@ input[type='range'] {
   accent-color: var(--green);
   cursor: pointer;
 }
-input[type='number'] {
+input[type='number'],
+select {
   width: 100%;
   border: 1px solid #dfe3e7;
   border-radius: 8px;

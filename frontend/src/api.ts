@@ -1,5 +1,7 @@
 import type { Point } from './geometry';
 
+export type Detector = 'yolox' | 'hog';
+
 export interface Health {
   yolox_ready: boolean;
 }
@@ -29,10 +31,11 @@ export async function analyze(
   file: Blob,
   region: Point[],
   confidence: string,
+  detector: Detector = 'yolox',
 ): Promise<Analysis> {
   const data = new FormData();
   data.append('file', file, 'input.video');
-  data.append('detector', 'yolox');
+  data.append('detector', detector);
   data.append('region', JSON.stringify(region));
   data.append('confidence', confidence);
   const response = await fetch(`${import.meta.env.BASE_URL}analyze`, {

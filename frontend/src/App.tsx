@@ -7,7 +7,7 @@ import {
   getHealth,
   MAX_UPLOAD_BYTES,
 } from './api';
-import type { Analysis } from './api';
+import type { Analysis, Detector } from './api';
 import { defaultRegion, regionError } from './geometry';
 import type { Point } from './geometry';
 import { Icon } from './Icon';
@@ -41,6 +41,7 @@ export function App(): ReactElement {
   const [region, setRegion] = useState<Point[]>(defaultRegion);
   const [drawing, setDrawing] = useState(false);
   const [confidence, setConfidence] = useState('0.35');
+  const [detector, setDetector] = useState<Detector>('yolox');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Analysis | null>(null);
   const [service, setService] = useState<ServiceState>('checking');
@@ -50,6 +51,8 @@ export function App(): ReactElement {
   const videoRef = useRef<HTMLVideoElement>(null);
   const restorePosition = useRef<number | null>(null);
   const validationError = regionError(region);
+  const displayedService =
+    service === 'missing-model' && detector === 'hog' ? 'ready' : service;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -111,7 +114,7 @@ export function App(): ReactElement {
     setSummary('Выполняется анализ');
     setStatus('Видео обрабатывается… Это может занять несколько минут.');
     try {
-      const report = await analyze(source.file, region, confidence);
+      const report = await analyze(source.file, region, confidence, detector);
       restorePosition.current = null;
       setResult(report);
       setSummary(`${formatNumber(report.duration_seconds)} с видео`);
@@ -128,8 +131,8 @@ export function App(): ReactElement {
   }
 
   let serviceClass = 'badge';
-  if (service === 'ready') serviceClass += ' badge-ready';
-  if (service === 'missing-model' || service === 'offline')
+  if (displayedService === 'ready') serviceClass += ' badge-ready';
+  if (displayedService === 'missing-model' || displayedService === 'offline')
     serviceClass += ' badge-warning';
 
   return (
@@ -158,7 +161,7 @@ export function App(): ReactElement {
           </div>
           <span className={serviceClass}>
             <span className="dot" aria-hidden="true" />
-            {SERVICE_LABELS[service]}
+            {SERVICE_LABELS[displayedService]}
           </span>
         </div>
         <Metrics result={result} summary={summary} />
@@ -170,7 +173,8 @@ export function App(): ReactElement {
             vertexCount={region.length}
             regionError={validationError}
             confidence={confidence}
-            modelMissing={service === 'missing-model'}
+            detector={detector}
+            modelMissing={displayedService === 'missing-model'}
             onFile={showSource}
             onDraw={() => {
               changeRegion([]);
@@ -183,6 +187,15 @@ export function App(): ReactElement {
             }}
             onFinish={() => setDrawing(false)}
             onUndo={() => changeRegion(region.slice(0, -1))}
+            onDetector={(value) => {
+              clearResult();
+              setDetector(value);
+              setStatus(
+                source
+                  ? 'Метод изменён. Запустите анализ заново.'
+                  : 'Загрузите видео для анализа.',
+              );
+            }}
             onConfidence={(value) => {
               clearResult();
               setConfidence(value);

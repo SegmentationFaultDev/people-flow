@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import type { FormEvent, ReactElement } from 'react';
 import { formatNumber } from './api';
+import type { Detector } from './api';
 import { Icon } from './Icon';
 
 export interface Source {
@@ -15,6 +16,7 @@ interface SettingsProps {
   vertexCount: number;
   regionError: string;
   confidence: string;
+  detector: Detector;
   modelMissing: boolean;
   onFile: (file: File) => void;
   onDraw: () => void;
@@ -22,6 +24,7 @@ interface SettingsProps {
   onFinish: () => void;
   onUndo: () => void;
   onConfidence: (value: string) => void;
+  onDetector: (value: Detector) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
 
@@ -137,6 +140,27 @@ export function Settings(props: SettingsProps): ReactElement {
           )}
         </div>
         <div className="field">
+          <label className="field-label" htmlFor="detector">
+            Метод обнаружения
+          </label>
+          <select
+            id="detector"
+            value={props.detector}
+            disabled={busy}
+            onChange={(event) =>
+              props.onDetector(event.currentTarget.value as Detector)
+            }
+          >
+            <option value="yolox">YOLOX-s (нейросеть)</option>
+            <option value="hog">HOG + SVM</option>
+          </select>
+          <p className="hint">
+            {props.detector === 'yolox'
+              ? 'Нейросетевой детектор людей.'
+              : 'Классический детектор пешеходов. Подходит для хорошо видимых людей в полный рост.'}
+          </p>
+        </div>
+        <div className="field">
           <label className="field-label" htmlFor="confidence">
             Порог детекции
           </label>
@@ -163,7 +187,7 @@ export function Settings(props: SettingsProps): ReactElement {
         </div>
         {props.modelMissing && (
           <p className="notice notice-warning">
-            Для анализа сначала установите модель командой: uv run people-flow
+            Для YOLOX-s сначала установите модель командой: uv run people-flow
             setup.
           </p>
         )}
