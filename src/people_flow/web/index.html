@@ -25,7 +25,7 @@
 <main>
   <div class="eyebrow">PEOPLE FLOW</div>
   <h1>Люди на видео</h1>
-  <p class="intro">Выбери видео, поставь линию и посчитай пересечения в двух направлениях. Результат – видео с рамками и ID людей и отчёт по каждому событию.</p>
+  <p class="intro">Выберите видео и установите линию. Приложение посчитает пересечения в двух направлениях. Результат – видео с рамками и ID людей и отчёт по каждому событию.</p>
   <div class="grid">
     <form class="card" id="form">
       <h2>Настройки анализа</h2>
@@ -36,14 +36,13 @@
       <label for="line">Положение линии: <output id="line-value">72%</output></label><input id="line" type="range" min="5" max="95" value="72">
       <p class="hint">Для пересечения используем нижнюю центральную точку рамки человека.</p>
       <label for="confidence">Порог детекции</label><input id="confidence" type="number" min="0.05" max="0.95" step="0.05" value="0.35">
-      <label for="frames">Максимум кадров</label><input id="frames" type="number" min="1" max="3600" value="900">
       <button class="primary" id="submit" type="submit">Посчитать людей</button>
       <p class="hint" id="model-status"></p>
     </form>
     <section class="card">
       <h2 id="video-title">Исходное видео</h2>
       <div class="stage"><video id="video" controls playsinline></video><div class="line" id="counting-line"></div></div>
-      <div id="status" role="status">Загрузи видео или выбери готовый пример.</div>
+      <div id="status" role="status">Загрузите видео или выберите готовый пример.</div>
       <div id="error" role="alert"></div><p id="warning" hidden></p>
       <div id="results" hidden>
         <div class="stats">
@@ -75,7 +74,7 @@
     $('results').hidden = true;
     $('warning').hidden = true;
     $('error').textContent = '';
-    $('status').textContent = 'Выбери линию и запусти анализ.';
+    $('status').textContent = 'Установите линию и запустите анализ.';
   }
   $('file').onchange = () => { if ($('file').files[0]) showSource($('file').files[0]); };
   $('line').oninput = () => {
@@ -94,21 +93,20 @@
   };
   $('form').onsubmit = async event => {
     event.preventDefault();
-    if (!selected) { $('error').textContent = 'Сначала выбери видео.'; return; }
+    if (!selected) { $('error').textContent = 'Сначала выберите видео.'; return; }
     if (selected.size > 128 * 1024 * 1024) { $('error').textContent = 'Видео должно быть не больше 128 МиБ.'; return; }
     const data = new FormData();
     data.append('file', selected, 'input.video');
     data.append('detector', $('detector').value);
     data.append('line_y', Number($('line').value) / 100);
     data.append('confidence', $('confidence').value);
-    data.append('max_frames', $('frames').value);
     setBusy(true);
     $('error').textContent = '';
     $('status').textContent = 'Обрабатываю видео… Это может занять несколько минут.';
     try {
       const response = await fetch('/analyze', {method:'POST', body:data});
       const result = await response.json();
-      if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Проверь параметры видео.');
+      if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Проверьте параметры видео.');
       $('video').src = result.files['annotated.webm'];
       $('video-title').textContent = 'Результат анализа';
       $('counting-line').hidden = true;
@@ -117,7 +115,7 @@
       $('tracks').textContent = result.confirmed_track_ids;
       $('status').textContent = `Обработано ${result.frames_processed} кадров за ${result.processing_seconds.toFixed(1)} с.`;
       $('warning').hidden = !result.truncated;
-      $('warning').textContent = 'Обработана только первая часть видео: достигнут заданный максимум кадров.';
+      $('warning').textContent = 'Обработана только первая часть видео: достигнут лимит обработки.';
       $('downloads').replaceChildren();
       for (const [name, url] of Object.entries(result.files)) {
         const link = document.createElement('a'); link.href = url; link.textContent = name;
@@ -128,7 +126,7 @@
     finally { setBusy(false); }
   };
   fetch('/health').then(response=>response.json()).then(health=>{
-    $('model-status').textContent = health.yolox_ready ? 'YOLOX готов к работе.' : 'Для YOLOX сначала выполни: uv run people-flow setup. HOG работает без загрузки модели.';
+    $('model-status').textContent = health.yolox_ready ? 'YOLOX готов к работе.' : 'Для YOLOX сначала выполните: uv run people-flow setup. HOG работает без загрузки модели.';
   });
 </script>
 </html>
