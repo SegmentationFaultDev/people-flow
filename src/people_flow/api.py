@@ -11,6 +11,7 @@ from uuid import uuid4
 import cv2
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .assets import model_path
@@ -20,6 +21,7 @@ from .pipeline import VideoConfig, process_video
 app = FastAPI(title="People Flow", version=__version__)
 cv2.setNumThreads(2)
 ROOT = Path(__file__).parent
+app.mount("/fonts", StaticFiles(directory=ROOT / "web" / "fonts"), name="fonts")
 MAX_BYTES = 128 * 1024 * 1024
 RESULT_FILES = {
     "annotated.webm": "video/webm",

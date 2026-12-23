@@ -34,7 +34,8 @@ uv run uvicorn people_flow.api:app --host 127.0.0.1 --port 8000
 
 Открыть <http://127.0.0.1:8000>, нажать «Взять пример с переходом», выбрать линию и запустить анализ.
 `setup` скачивает 35,9 МБ весов в `models/yolox.onnx` и проверяет SHA-256.
-Во время анализа обращений к внешним API нет. HOG работает без загрузки весов.
+В веб-интерфейсе используется YOLOX. HOG доступен через CLI и API и работает без загрузки весов.
+Во время анализа обращений к внешним API нет.
 
 ```bash
 uv run people-flow analyze src/people_flow/web/demo.webm --output outputs/demo

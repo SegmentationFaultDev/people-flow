@@ -1,131 +1,372 @@
 <!doctype html>
 <html lang="ru">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>People Flow – люди на видео</title>
-<style>
-  :root{font:16px/1.5 system-ui,sans-serif;color:#142333;background:#f2f5f8}
-  *{box-sizing:border-box}body{margin:0}main{max-width:1180px;margin:40px auto;padding:0 24px}
-  h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.04em;margin:8px 0}h2{font-size:20px;margin-top:0}
-  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.13em;color:#527084}.intro{max-width:720px;color:#527084}
-  .grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:24px;margin-top:30px}
-  .card{background:white;border:1px solid #dfe6ed;border-radius:20px;padding:24px;box-shadow:0 10px 24px #182f4710}
-  label{display:block;font-weight:600;margin:18px 0 6px}input,select,button{font:inherit}
-  input[type=file],select,input[type=number]{width:100%;padding:10px;border:1px solid #ccd8e1;border-radius:8px;background:white}
-  input[type=range]{width:100%}button{border:0;border-radius:9px;padding:12px 16px;cursor:pointer;background:#0d746c;color:white;font-weight:650}
-  button:disabled{opacity:.5;cursor:wait}.secondary{background:#e8f3f1;color:#17675f;width:100%;margin-top:10px}.primary{width:100%;margin-top:24px}
-  .hint{font-size:13px;color:#637a8b}.stage{position:relative;background:#152330;border-radius:10px;overflow:hidden;min-height:180px}
-  video{display:block;width:100%;height:auto}.line{position:absolute;height:2px;background:#ffe556;left:0;right:0;top:72%;pointer-events:none}
-  #status{min-height:26px;margin:15px 0;color:#3b5f74}#error{white-space:pre-wrap;color:#9e252c}#warning{color:#805600;background:#fff2cf;padding:10px;border-radius:8px}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.stat{padding:14px;background:#f2f7f8;border-radius:12px}
-  .value{font-size:30px;font-weight:750}.stat span{font-size:12px;color:#527084}.links{display:flex;flex-wrap:wrap;gap:14px}a{color:#0d746c}
-  [hidden]{display:none!important}
-  @media(max-width:850px){.grid{grid-template-columns:1fr}main{margin:24px auto}.stats{grid-template-columns:repeat(3,1fr)}}
-</style>
-<main>
-  <div class="eyebrow">PEOPLE FLOW</div>
-  <h1>Люди на видео</h1>
-  <p class="intro">Выберите видео и установите линию. Приложение посчитает пересечения в двух направлениях. Результат – видео с рамками и ID людей и отчёт по каждому событию.</p>
-  <div class="grid">
-    <form class="card" id="form">
-      <h2>Настройки анализа</h2>
-      <label for="file">Видео</label><input id="file" type="file" accept="video/*">
-      <button class="secondary" id="example" type="button">Взять пример с переходом</button>
-      <p class="hint">Видео до 128 МиБ. Камера должна оставаться неподвижной.</p>
-      <label for="detector">Детектор</label><select id="detector"><option value="yolox">YOLOX – нейросетевой</option><option value="hog">OpenCV HOG – базовый</option></select>
-      <label for="line">Положение линии: <output id="line-value">72%</output></label><input id="line" type="range" min="5" max="95" value="72">
-      <p class="hint">Для пересечения используем нижнюю центральную точку рамки человека.</p>
-      <label for="confidence">Порог детекции</label><input id="confidence" type="number" min="0.05" max="0.95" step="0.05" value="0.35">
-      <button class="primary" id="submit" type="submit">Посчитать людей</button>
-      <p class="hint" id="model-status"></p>
-    </form>
-    <section class="card">
-      <h2 id="video-title">Исходное видео</h2>
-      <div class="stage"><video id="video" controls playsinline></video><div class="line" id="counting-line"></div></div>
-      <div id="status" role="status">Загрузите видео или выберите готовый пример.</div>
-      <div id="error" role="alert"></div><p id="warning" hidden></p>
-      <div id="results" hidden>
-        <div class="stats">
-          <div class="stat"><div class="value" id="down">0</div><span>Сверху вниз</span></div>
-          <div class="stat"><div class="value" id="up">0</div><span>Снизу вверх</span></div>
-          <div class="stat"><div class="value" id="tracks">0</div><span>Подтверждённых траекторий</span></div>
-        </div>
-        <div class="links" id="downloads"></div>
-        <p class="hint">ID относится к траектории внутри этого видео. Повторный проход человека считается новым событием.</p>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>People Flow – люди на видео</title>
+  <link rel="preload" href="/fonts/InterVariable.ttf" as="font" type="font/ttf" crossorigin>
+  <style>
+    @font-face {
+      font-family: Inter;
+      src: url("/fonts/InterVariable.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    :root {
+      font: 14px/1.5 Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-optical-sizing: auto;
+      color: #242629;
+      background: #fafafa;
+      --green: #27734c;
+      --border: #e3e5e8;
+      --muted: #73777e;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input { font: inherit; }
+    button, a, input { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
+    button:active:not(:disabled) { transform: translateY(0); }
+    button:disabled { opacity: .5; cursor: wait; }
+    button, a, input { outline-offset: 4px; }
+    :focus-visible { outline: 2px solid #4263bc; }
+    svg { width: 18px; height: 18px; flex: none; stroke-linecap: round; stroke-linejoin: round; }
+    .button-icon { width: 15px; height: 15px; }
+    [hidden] { display: none !important; }
+    .topbar { background: white; border-bottom: 1px solid var(--border); }
+    .topbar-inner { max-width: 1280px; min-height: 56px; padding: 0 40px; margin: auto; display: flex; align-items: center; gap: 32px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: -.025em; }
+    .brand-icon { display: grid; place-items: center; width: 28px; height: 28px; background: #e8f2ec; color: var(--green); border-radius: 8px; }
+    .nav-link { align-self: stretch; display: flex; align-items: center; padding: 0 2px; color: #25272a; text-decoration: none; border-bottom: 2px solid var(--green); }
+    .local-label { margin-left: auto; color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 7px; }
+    .local-label svg { width: 15px; height: 15px; }
+    main { max-width: 1280px; padding: 30px 40px 40px; margin: auto; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 30px; line-height: 1.25; letter-spacing: -.035em; font-weight: 700; }
+    h2 { font-size: 19px; line-height: 1.35; letter-spacing: -.02em; font-weight: 650; }
+    .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 28px; }
+    .intro { max-width: 720px; margin-top: 8px; color: var(--muted); line-height: 1.6; }
+    .badge { display: inline-flex; align-items: center; gap: 7px; background: #efeff0; padding: 5px 10px; border-radius: 7px; font-size: 12px; white-space: nowrap; color: #61656b; }
+    .badge-ready { background: #e8f2ec; color: #326c4b; }
+    .badge-warning { background: #fff3d8; color: #8c661d; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+    .section-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .metric { color: #fff; padding: 13px; border: 1px solid #ffffff2e; border-radius: 16px; }
+    .metric-green { background: oklch(.48 .125 158); }
+    .metric-blue { background: oklch(.5 .155 263); }
+    .metric-amber { background: oklch(.57 .135 70); }
+    .metric h3 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin-bottom: 11px; }
+    .metric-body { padding: 10px 12px; border: 1px solid #ffffff24; background: #ffffff0d; border-radius: 11px; }
+    .metric-value { font-size: 36px; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+    .metric-caption { margin-top: 5px; font-size: 12px; color: #ffffffe0; }
+    .workspace { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .panel { background: white; border: 1px solid var(--border); border-radius: 16px; min-width: 0; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #eeeff1; }
+    .panel-heading h2 { font-size: 16px; }
+    .settings { padding: 18px 20px 20px; }
+    .primary, .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 550; border: 1px solid transparent; }
+    .primary { background: var(--green); color: white; white-space: nowrap; flex-shrink: 0; min-height: 38px; min-width: 160px; font-weight: 600; box-shadow: 0 1px 2px #143d2420; }
+    .primary:hover:not(:disabled) { background: #205e3e; box-shadow: 0 3px 8px #143d2426; transform: translateY(-1px); }
+    .secondary { background: white; color: #42474d; border-color: #dfe3e7; min-height: 38px; }
+    .secondary:hover:not(:disabled) { background: #f4f6f5; border-color: #baccc0; }
+    .example-button { width: 100%; margin-top: 9px; }
+    .upload { display: flex; width: 100%; min-height: 100px; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px 10px; background: #fafbfc; border: 1px dashed #cbd1d7; border-radius: 11px; color: #3a424a; }
+    .upload:hover:not(:disabled) { border-color: var(--green); background: #f4f8f5; }
+    .upload svg { width: 23px; height: 23px; color: #84918a; margin-bottom: 2px; }
+    .file-name { font-weight: 550; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-note { color: var(--muted); font-size: 12px; }
+    .hint { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .field { margin-top: 22px; }
+    .field-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 550; margin-bottom: 10px; }
+    output { background: #eef2ef; color: #426950; padding: 2px 7px; font-size: 12px; font-weight: 550; border-radius: 5px; }
+    input[type=range] { width: 100%; margin: 4px 0; accent-color: var(--green); cursor: pointer; }
+    input[type=number] { width: 100%; border: 1px solid #dfe3e7; border-radius: 8px; padding: 9px 11px; color: inherit; background: white; }
+    .preview-body { padding: 18px 20px 20px; }
+    .stage { position: relative; overflow: hidden; border-radius: 11px; background: #111820; }
+    video { display: block; width: 100%; height: auto; }
+    .empty-state { aspect-ratio: 16 / 9; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 28px; text-align: center; background: #f7f8fa; color: #8a929b; }
+    .empty-icon { display: grid; place-items: center; background: white; border: 1px solid #e6e9ed; border-radius: 16px; width: 64px; height: 64px; margin-bottom: 16px; color: #9aa8a0; }
+    .empty-icon svg { width: 30px; height: 30px; }
+    .empty-state strong { color: #515960; font-size: 15px; font-weight: 550; }
+    .empty-state p { margin-top: 6px; max-width: 300px; font-size: 13px; }
+    .counting-line { position: absolute; left: 0; right: 0; top: 72%; height: 2px; background: #f6c650; pointer-events: none; }
+    .counting-line span { position: absolute; right: 10px; bottom: 6px; border-radius: 4px; padding: 2px 6px; color: #352b10; background: #f6c650; font-size: 10px; font-weight: 600; }
+    .status-row { display: flex; gap: 8px; align-items: flex-start; margin-top: 16px; color: #727a82; font-size: 13px; }
+    .status-dot { margin-top: 7px; color: #8fa499; }
+    .is-busy { animation: pulse 1.1s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .25; } }
+    .notice { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
+    .notice-error { background: #fff0ef; color: #ab3831; white-space: pre-wrap; }
+    .notice-warning { background: #fff5df; color: #8a6217; }
+    .downloads { border-top: 1px solid #eeeff1; margin-top: 18px; padding-top: 16px; }
+    .downloads h3 { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+    .download-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .download-links a { text-decoration: none; font-size: 12px; color: #426b52; background: #eff5f1; border: 1px solid #dfeae3; padding: 6px 9px; border-radius: 7px; }
+    .download-links a:hover { background: #e3eee7; }
+    @media (max-width: 850px) {
+      .topbar-inner { padding: 0 20px; gap: 22px; }
+      main { padding: 24px 20px 32px; }
+      .workspace { grid-template-columns: 1fr; }
+      .page-heading { align-items: flex-start; }
+      .local-label { display: none; }
+    }
+    @media (max-width: 520px) {
+      .topbar-inner { padding: 0 16px; gap: 22px; }
+      main { padding: 22px 16px 28px; }
+      .page-heading { flex-direction: column; gap: 12px; margin-bottom: 22px; }
+      h1 { font-size: 27px; }
+      .metrics { gap: 8px; margin-bottom: 18px; }
+      .metric { padding: 9px; border-radius: 12px; }
+      .metric h3 { font-size: 12px; gap: 5px; align-items: flex-start; min-height: 36px; margin-bottom: 6px; }
+      .metric h3 svg { width: 14px; height: 14px; margin-top: 2px; }
+      .metric-body { padding: 9px 7px; border-radius: 8px; }
+      .metric-value { font-size: 30px; }
+      .metric-caption { font-size: 10px; min-height: 30px; }
+      .panel-heading, .settings, .preview-body { padding-left: 16px; padding-right: 16px; }
+      .empty-state { padding: 20px; }
+      .empty-icon { width: 44px; height: 44px; margin-bottom: 10px; border-radius: 12px; }
+      .empty-state strong { font-size: 14px; }
+      .empty-state p { font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .is-busy { animation: none; } button { transition: none; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="7" r="2.5"/><path d="M3 19v-3a5 5 0 0 1 10 0v3M16 5l5 4-5 4M16 17h5"/></svg></span>
+        People Flow
+      </div>
+      <a class="nav-link" href="#analysis" aria-current="page">Анализ видео</a>
+      <span class="local-label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>На вашем устройстве</span>
+    </div>
+  </header>
+  <main>
+    <div class="page-heading">
+      <div>
+        <h1>Люди на видео</h1>
+        <p class="intro">Загрузите видео и установите линию. Приложение найдёт людей и посчитает пересечения в двух направлениях.</p>
+      </div>
+      <span class="badge" id="service-status"><span class="dot" aria-hidden="true"></span><span id="service-text">Проверка готовности</span></span>
+    </div>
+
+    <section aria-labelledby="result-heading">
+      <div class="section-heading">
+        <h2 id="result-heading">Результат анализа</h2>
+        <span class="badge" id="summary">Видео ещё не обработано</span>
+      </div>
+      <div class="metrics">
+        <article class="metric metric-green">
+          <h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v15M6 13l6 6 6-6"/></svg>Сверху вниз</h3>
+          <div class="metric-body"><div class="metric-value" id="down">–</div><p class="metric-caption">Пересечения линии</p></div>
+        </article>
+        <article class="metric metric-blue">
+          <h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20V5M6 11l6-6 6 6"/></svg>Снизу вверх</h3>
+          <div class="metric-body"><div class="metric-value" id="up">–</div><p class="metric-caption">Пересечения линии</p></div>
+        </article>
+        <article class="metric metric-amber">
+          <h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M17 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg>Треки людей</h3>
+          <div class="metric-body"><div class="metric-value" id="tracks">–</div><p class="metric-caption">Подтверждённые ID</p></div>
+        </article>
       </div>
     </section>
-  </div>
-</main>
-<script>
-  const $ = id => document.getElementById(id);
-  let selected = null;
-  let previewUrl = null;
-  function setBusy(busy) {
-    for (const control of $('form').querySelectorAll('input, select, button')) control.disabled = busy;
-  }
-  function showSource(blob) {
-    selected = blob;
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = URL.createObjectURL(blob);
-    $('video').src = previewUrl;
-    $('video-title').textContent = 'Исходное видео';
-    $('counting-line').hidden = false;
-    $('results').hidden = true;
-    $('warning').hidden = true;
-    $('error').textContent = '';
-    $('status').textContent = 'Установите линию и запустите анализ.';
-  }
-  $('file').onchange = () => { if ($('file').files[0]) showSource($('file').files[0]); };
-  $('line').oninput = () => {
-    $('line-value').textContent = $('line').value + '%';
-    $('counting-line').style.top = $('line').value + '%';
-  };
-  $('example').onclick = async () => {
-    $('example').disabled = true;
-    try {
-      const response = await fetch('/example');
-      if (!response.ok) throw new Error('Не удалось загрузить пример.');
-      showSource(await response.blob());
-      $('file').value = '';
-    } catch (error) { $('error').textContent = error.message; }
-    finally { $('example').disabled = false; }
-  };
-  $('form').onsubmit = async event => {
-    event.preventDefault();
-    if (!selected) { $('error').textContent = 'Сначала выберите видео.'; return; }
-    if (selected.size > 128 * 1024 * 1024) { $('error').textContent = 'Видео должно быть не больше 128 МиБ.'; return; }
-    const data = new FormData();
-    data.append('file', selected, 'input.video');
-    data.append('detector', $('detector').value);
-    data.append('line_y', Number($('line').value) / 100);
-    data.append('confidence', $('confidence').value);
-    setBusy(true);
-    $('error').textContent = '';
-    $('status').textContent = 'Обрабатываю видео… Это может занять несколько минут.';
-    try {
-      const response = await fetch('/analyze', {method:'POST', body:data});
-      const result = await response.json();
-      if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Проверьте параметры видео.');
-      $('video').src = result.files['annotated.webm'];
-      $('video-title').textContent = 'Результат анализа';
-      $('counting-line').hidden = true;
-      $('down').textContent = result.counts.down;
-      $('up').textContent = result.counts.up;
-      $('tracks').textContent = result.confirmed_track_ids;
-      $('status').textContent = `Обработано ${result.frames_processed} кадров за ${result.processing_seconds.toFixed(1)} с.`;
-      $('warning').hidden = !result.truncated;
-      $('warning').textContent = 'Обработана только первая часть видео: достигнут лимит обработки.';
-      $('downloads').replaceChildren();
-      for (const [name, url] of Object.entries(result.files)) {
-        const link = document.createElement('a'); link.href = url; link.textContent = name;
-        link.download = name; $('downloads').append(link);
+
+    <div class="workspace" id="analysis">
+      <form class="panel" id="form">
+        <div class="panel-heading">
+          <h2>Параметры</h2>
+          <button class="primary" id="submit" type="submit"><svg class="button-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 5l11 7-11 7V5Z"/></svg><span id="submit-label">Посчитать людей</span></button>
+        </div>
+        <div class="settings">
+          <input id="file" type="file" accept="video/*" aria-label="Видео для анализа" hidden>
+          <button class="upload" id="choose-file" type="button">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>
+            <span class="file-name" id="file-name">Выберите видео</span>
+            <span class="file-note" id="file-note">MP4, WebM и другие видеофайлы</span>
+          </button>
+          <button class="secondary example-button" id="example" type="button"><svg class="button-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 8l6 4-6 4V8Z"/></svg>Взять пример с переходом</button>
+          <p class="hint">Файл до 128 МиБ. Для подсчёта используйте видео с неподвижной камерой.</p>
+
+          <div class="field">
+            <label class="field-label" for="line">Положение линии <output id="line-value">72%</output></label>
+            <input id="line" type="range" min="5" max="95" value="72">
+            <p class="hint">Установите линию поперёк пути людей. Переход на другую сторону считается проходом.</p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="confidence">Порог детекции</label>
+            <input id="confidence" type="number" min="0.05" max="0.95" step="0.05" value="0.35" required>
+            <p class="hint">Выше порог – меньше слабых обнаружений. Для начала оставьте 0,35.</p>
+          </div>
+          <p class="notice notice-warning" id="model-status" hidden></p>
+        </div>
+      </form>
+
+      <section class="panel" aria-labelledby="video-title">
+        <div class="panel-heading">
+          <h2 id="video-title">Предпросмотр видео</h2>
+          <span class="badge" id="video-badge">Видео не выбрано</span>
+        </div>
+        <div class="preview-body" id="preview-body">
+          <div class="stage">
+            <div class="empty-state" id="empty-state">
+              <div class="empty-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 8l6 4-6 4V8Z"/></svg></div>
+              <strong>Здесь появится ваше видео</strong>
+              <p>Выберите файл или откройте готовый пример, чтобы настроить линию подсчёта.</p>
+            </div>
+            <video id="video" controls playsinline hidden></video>
+            <div class="counting-line" id="counting-line" hidden><span>Линия подсчёта</span></div>
+          </div>
+          <div class="status-row"><span class="dot status-dot" id="status-dot" aria-hidden="true"></span><div id="status" role="status">Загрузите видео или выберите готовый пример.</div></div>
+          <p class="notice notice-error" id="error" role="alert" hidden></p>
+          <p class="notice notice-warning" id="warning" hidden></p>
+          <div class="downloads" id="results" hidden>
+            <h3>Скачать результаты</h3>
+            <div class="download-links" id="downloads"></div>
+            <p class="hint">ID относится к треку внутри этого видео и может измениться при перекрытиях. Повторный проход человека считается новым событием.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id);
+    const numberFormatter = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 1});
+    let selected = null;
+    let previewUrl = null;
+
+    function setBusy(busy) {
+      for (const control of $('form').querySelectorAll('input, button')) control.disabled = busy;
+      $('preview-body').setAttribute('aria-busy', String(busy));
+      $('status-dot').classList.toggle('is-busy', busy);
+      $('submit-label').textContent = busy ? 'Подождите…' : 'Посчитать людей';
+    }
+
+    function clearResult() {
+      for (const id of ['down', 'up', 'tracks']) $(id).textContent = '–';
+      $('summary').textContent = 'Видео ещё не обработано';
+      $('results').hidden = true;
+      $('warning').hidden = true;
+      $('error').hidden = true;
+    }
+
+    function showError(message) {
+      $('error').textContent = message;
+      $('error').hidden = false;
+    }
+
+    function showSource(blob, name) {
+      selected = blob;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(blob);
+      $('video').src = previewUrl;
+      $('video').hidden = false;
+      $('empty-state').hidden = true;
+      $('video-title').textContent = 'Исходное видео';
+      $('video-badge').textContent = 'Настройка линии';
+      $('file-name').textContent = name;
+      $('file-note').textContent = numberFormatter.format(blob.size / 1024 / 1024) + ' МиБ';
+      $('counting-line').hidden = false;
+      clearResult();
+      $('status').textContent = 'Установите линию и запустите анализ.';
+    }
+
+    $('choose-file').onclick = () => $('file').click();
+    $('file').onchange = () => {
+      const file = $('file').files[0];
+      if (file) showSource(file, file.name);
+    };
+    $('line').oninput = () => {
+      $('line-value').textContent = $('line').value + '%';
+      $('counting-line').style.top = $('line').value + '%';
+    };
+    $('example').onclick = async () => {
+      setBusy(true);
+      $('error').hidden = true;
+      $('status').textContent = 'Загрузка примера…';
+      try {
+        const response = await fetch('/example');
+        if (!response.ok) throw new Error('Не удалось загрузить пример.');
+        showSource(await response.blob(), 'Пример с переходом');
+        $('file').value = '';
+      } catch (error) {
+        showError(error.message);
+        $('status').textContent = 'Не удалось загрузить пример.';
+      } finally {
+        setBusy(false);
       }
-      $('results').hidden = false;
-    } catch (error) { $('error').textContent = error.message; $('status').textContent = 'Анализ не завершён.'; }
-    finally { setBusy(false); }
-  };
-  fetch('/health').then(response=>response.json()).then(health=>{
-    $('model-status').textContent = health.yolox_ready ? 'YOLOX готов к работе.' : 'Для YOLOX сначала выполните: uv run people-flow setup. HOG работает без загрузки модели.';
-  });
-</script>
+    };
+    $('form').onsubmit = async event => {
+      event.preventDefault();
+      if (!selected) {
+        showError('Сначала выберите видео.');
+        return;
+      }
+      if (selected.size > 128 * 1024 * 1024) {
+        showError('Видео должно быть не больше 128 МиБ.');
+        return;
+      }
+      const data = new FormData();
+      data.append('file', selected, 'input.video');
+      data.append('detector', 'yolox');
+      data.append('line_y', Number($('line').value) / 100);
+      data.append('confidence', $('confidence').value);
+      clearResult();
+      setBusy(true);
+      $('summary').textContent = 'Выполняется анализ';
+      $('status').textContent = 'Видео обрабатывается… Это может занять несколько минут.';
+      try {
+        const response = await fetch('/analyze', {method: 'POST', body: data});
+        const result = await response.json();
+        if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Проверьте параметры видео.');
+        $('video').src = result.files['annotated.webm'];
+        $('video-title').textContent = 'Результат анализа';
+        $('video-badge').textContent = 'Разметка готова';
+        $('counting-line').hidden = true;
+        $('down').textContent = numberFormatter.format(result.counts.down);
+        $('up').textContent = numberFormatter.format(result.counts.up);
+        $('tracks').textContent = numberFormatter.format(result.confirmed_track_ids);
+        $('summary').textContent = numberFormatter.format(result.duration_seconds) + ' с видео';
+        $('status').textContent = 'Готово. Кадров обработано: ' + numberFormatter.format(result.frames_processed) + '. Время анализа: ' + numberFormatter.format(result.processing_seconds) + ' с.';
+        $('warning').hidden = !result.truncated;
+        $('warning').textContent = 'Обработана только первая часть видео: достигнут лимит обработки.';
+        $('downloads').replaceChildren();
+        const labels = {'annotated.webm': 'Видео с разметкой', 'report.json': 'Отчёт JSON', 'events.csv': 'События CSV', 'latency.csv': 'Время обработки CSV'};
+        for (const [name, url] of Object.entries(result.files)) {
+          const link = document.createElement('a');
+          link.href = url;
+          link.textContent = labels[name] || name;
+          link.download = name;
+          $('downloads').append(link);
+        }
+        $('results').hidden = false;
+      } catch (error) {
+        showError(error.message);
+        $('summary').textContent = 'Анализ не завершён';
+        $('status').textContent = 'Проверьте файл и попробуйте ещё раз.';
+      } finally {
+        setBusy(false);
+      }
+    };
+    fetch('/health')
+      .then(response => {
+        if (!response.ok) throw new Error('Сервис недоступен');
+        return response.json();
+      })
+      .then(health => {
+        $('service-status').classList.add(health.yolox_ready ? 'badge-ready' : 'badge-warning');
+        $('service-text').textContent = health.yolox_ready ? 'Готов к анализу' : 'Модель не загружена';
+        $('model-status').hidden = health.yolox_ready;
+        $('model-status').textContent = 'Для анализа сначала установите модель командой: uv run people-flow setup.';
+      })
+      .catch(() => {
+        $('service-status').classList.add('badge-warning');
+        $('service-text').textContent = 'Нет соединения';
+        showError('Не удалось подключиться к сервису. Обновите страницу и попробуйте ещё раз.');
+      });
+  </script>
+</body>
 </html>

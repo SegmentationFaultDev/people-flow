@@ -29,3 +29,12 @@ Adrian Rosebrock, 2018. Используется как источник иде�
 
 OpenCV – Apache 2.0; NumPy и SciPy – BSD; FastAPI, Uvicorn и python-multipart – MIT.
 Каждая библиотека распространяется на условиях своей лицензии; они не заменяются лицензией кода проекта.
+
+## Шрифт Inter
+
+Inter – Rasmus Andersson и авторы проекта Inter, лицензия SIL Open Font License 1.1.
+Источник: https://github.com/google/fonts/tree/main/ofl/inter
+
+Файл Inter[opsz,wght].ttf включён без изменения содержимого как
+`src/people_flow/web/fonts/InterVariable.ttf`. Полный текст лицензии находится
+рядом в `OFL.txt`. Шрифт с кириллицей раздаётся самим приложением.
