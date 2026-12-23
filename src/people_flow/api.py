@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
+from .api_models import AnalysisResponse
 from .assets import model_path
 from .detection import make_detector
 from .pipeline import VideoConfig, process_video
@@ -81,7 +82,16 @@ def health():
     return {"status": "ok", "yolox_ready": model_path().is_file(), "detectors": ["yolox", "hog"]}
 
 
-@app.post("/analyze")
+@app.post(
+    "/analyze",
+    response_model=AnalysisResponse,
+    summary="Обработать видео и посчитать людей",
+    description=(
+        "С region возвращает входы, выходы и наблюдаемую занятость многоугольной области. "
+        "Без region возвращает пересечения горизонтальной линии up/down. "
+        "Формат успешного ответа определяется полем mode."
+    ),
+)
 def analyze(
     file: UploadFile = File(...),
     detector: str = Form("yolox"),

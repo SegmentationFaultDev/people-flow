@@ -176,3 +176,65 @@ def test_missing_web_build_has_actionable_error(client, tmp_path, monkeypatch):
 )
 def test_api_rejects_invalid_area(client, video, region):
     assert upload(client, video, region=region).status_code == 400
+
+
+@pytest.mark.parametrize("max_frames", [5, 40])
+@pytest.mark.parametrize("area", [False, True])
+def test_response_model_preserves_complete_report(client, longer_video, max_frames, area):
+    data = {"line_y": 0.5, "max_frames": max_frames}
+    if area:
+        data["region"] = json.dumps([[0.3, 0.4], [0.7, 0.4], [0.7, 0.65], [0.3, 0.65]])
+    response = upload(client, longer_video, **data)
+    assert response.status_code == 200
+    body = response.json()
+    saved_report = client.get(body["files"]["report.json"]).json()
+    assert {
+        key: value for key, value in body.items() if key not in {"result_id", "files"}
+    } == saved_report
+    assert set(body["files"]) == set(api.RESULT_FILES)
+    assert ("occupancy" in body) is area
+    assert (body["line_y"] is None) is area
+    assert (body["region"] is not None) is area
+    percentiles = body["latency"]["percentiles_ms"]
+    assert set(percentiles) == ({"p50", "p90", "p95", "p98", "p99"} if max_frames > 20 else set())
+
+
+def test_openapi_documents_both_analysis_responses(client):
+    document = client.get("/openapi.json").json()
+    success = document["paths"]["/analyze"]["post"]["responses"]["200"]
+    response_schema = success["content"]["application/json"]["schema"]
+    assert response_schema["discriminator"]["propertyName"] == "mode"
+    assert response_schema["discriminator"]["mapping"] == {
+        "area": "#/components/schemas/AreaAnalysisResponse",
+        "line": "#/components/schemas/LineAnalysisResponse",
+    }
+    assert len(response_schema["oneOf"]) == 2
+    schemas = document["components"]["schemas"]
+    area = schemas["AreaAnalysisResponse"]
+    line = schemas["LineAnalysisResponse"]
+    assert "occupancy" in area["required"]
+    assert "occupancy" not in line["properties"]
+    assert area["properties"]["line_y"]["type"] == "null"
+    assert line["properties"]["region"]["type"] == "null"
+    assert set(schemas["ResultFiles"]["required"]) == set(api.RESULT_FILES)
+    assert set(schemas["AreaCounts"]["required"]) == {"entered", "exited"}
+    assert set(schemas["LineCounts"]["required"]) == {"up", "down"}
+    assert schemas["AreaEvent"]["properties"]["direction"]["enum"] == ["enter", "exit"]
+    assert schemas["LineEvent"]["properties"]["direction"]["enum"] == ["up", "down"]
+
+
+@pytest.mark.parametrize("area", [False, True])
+def test_response_schema_rejects_counts_from_other_mode(client, video, area):
+    from pydantic import TypeAdapter, ValidationError
+
+    from people_flow.api_models import AnalysisResponse
+
+    data = {"line_y": 0.5}
+    if area:
+        data["region"] = json.dumps([[0.3, 0.4], [0.7, 0.4], [0.7, 0.65], [0.3, 0.65]])
+    response = upload(client, video, **data)
+    assert response.status_code == 200
+    body = response.json()
+    body["counts"] = {"up": 0, "down": 0} if area else {"entered": 0, "exited": 0}
+    with pytest.raises(ValidationError):
+        TypeAdapter(AnalysisResponse).validate_python(body)
