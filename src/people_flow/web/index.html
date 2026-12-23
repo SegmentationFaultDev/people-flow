@@ -218,7 +218,7 @@
               <p>Выберите файл или откройте готовый пример, чтобы настроить линию подсчёта.</p>
             </div>
             <video id="video" controls playsinline hidden></video>
-            <div class="counting-line" id="counting-line" hidden><span>Линия подсчёта</span></div>
+            <div class="counting-line" id="counting-line"><span>Линия подсчёта</span></div>
           </div>
           <div class="status-row"><span class="dot status-dot" id="status-dot" aria-hidden="true"></span><div id="status" role="status">Загрузите видео или выберите готовый пример.</div></div>
           <p class="notice notice-error" id="error" role="alert" hidden></p>
@@ -279,10 +279,30 @@
       const file = $('file').files[0];
       if (file) showSource(file, file.name);
     };
-    $('line').oninput = () => {
-      $('line-value').textContent = $('line').value + '%';
-      $('counting-line').style.top = $('line').value + '%';
-    };
+    function updateLine() {
+      const percentage = $('line').value + '%';
+      $('line-value').textContent = percentage;
+      $('counting-line').style.top = percentage;
+      $('counting-line').hidden = false;
+      if ($('results').hidden) return;
+
+      const video = $('video');
+      const position = video.currentTime;
+      const source = previewUrl;
+      video.addEventListener('loadedmetadata', function restorePosition() {
+        if (video.src === source && Number.isFinite(video.duration)) {
+          video.currentTime = Math.min(position, video.duration);
+        }
+      }, {once: true});
+      video.src = source;
+      $('video-title').textContent = 'Исходное видео';
+      $('video-badge').textContent = 'Настройка линии';
+      clearResult();
+      $('status').textContent = 'Линия изменена. Запустите анализ заново, чтобы пересчитать проходы.';
+    }
+
+    $('line').oninput = updateLine;
+    updateLine();
     $('example').onclick = async () => {
       setBusy(true);
       $('error').hidden = true;
