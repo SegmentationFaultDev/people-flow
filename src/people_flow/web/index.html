@@ -284,9 +284,9 @@
       $('line-value').textContent = percentage;
       $('counting-line').style.top = percentage;
       $('counting-line').hidden = false;
-      if ($('results').hidden) return;
-
       const video = $('video');
+      if (!previewUrl || video.src === previewUrl) return;
+
       const position = video.currentTime;
       const source = previewUrl;
       video.addEventListener('loadedmetadata', function restorePosition() {
