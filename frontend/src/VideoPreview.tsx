@@ -61,10 +61,7 @@ export function VideoPreview(props: VideoPreviewProps): ReactElement {
                 <Icon name="video" />
               </div>
               <strong>Здесь появится ваше видео</strong>
-              <p>
-                Выберите файл или откройте готовый пример, чтобы выделить
-                область подсчёта.
-              </p>
+              <p>Выберите видеофайл, чтобы выделить область подсчёта.</p>
             </div>
           )}
         </div>

@@ -95,7 +95,6 @@ def test_api_real_video_and_download_allowlist(client, video):
     assert client.get("/results/not-a-uuid/report.json").status_code == 404
     assert client.get("/").status_code == 200
     assert client.get("/health").status_code == 200
-    assert client.get("/example").status_code == 200
 
 
 @pytest.mark.parametrize(

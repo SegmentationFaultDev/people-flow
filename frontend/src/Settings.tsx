@@ -17,7 +17,6 @@ interface SettingsProps {
   confidence: string;
   modelMissing: boolean;
   onFile: (file: File) => void;
-  onExample: () => void;
   onDraw: () => void;
   onRectangle: () => void;
   onFinish: () => void;
@@ -72,15 +71,6 @@ export function Settings(props: SettingsProps): ReactElement {
               ? `${formatNumber(source.file.size / 1024 / 1024)} МиБ`
               : 'MP4, WebM и другие видеофайлы'}
           </span>
-        </button>
-        <button
-          className="secondary example-button"
-          type="button"
-          disabled={busy}
-          onClick={props.onExample}
-        >
-          <Icon name="video" className="button-icon" />
-          Взять пример с переходом
         </button>
         <p className="hint">
           Файл до 128 МиБ. Для подсчёта используйте видео с неподвижной камерой.

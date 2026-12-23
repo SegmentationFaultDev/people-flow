@@ -4,7 +4,6 @@ import {
   analyze,
   errorMessage,
   formatNumber,
-  getExample,
   getHealth,
   MAX_UPLOAD_BYTES,
 } from './api';
@@ -46,9 +45,7 @@ export function App(): ReactElement {
   const [result, setResult] = useState<Analysis | null>(null);
   const [service, setService] = useState<ServiceState>('checking');
   const [summary, setSummary] = useState('Видео ещё не обработано');
-  const [status, setStatus] = useState(
-    'Загрузите видео или выберите готовый пример.',
-  );
+  const [status, setStatus] = useState('Загрузите видео для анализа.');
   const [error, setError] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const restorePosition = useRef<number | null>(null);
@@ -79,10 +76,10 @@ export function App(): ReactElement {
     setError('');
   }
 
-  function showSource(file: Blob, name: string): void {
+  function showSource(file: File): void {
     clearResult();
     restorePosition.current = null;
-    setSource({ file, name });
+    setSource({ file, name: file.name });
     setStatus('Выделите область и запустите анализ.');
   }
 
@@ -92,20 +89,6 @@ export function App(): ReactElement {
     setStatus(
       'Область изменена. Запустите анализ заново, чтобы пересчитать людей.',
     );
-  }
-
-  async function loadExample(): Promise<void> {
-    setBusy(true);
-    setError('');
-    setStatus('Загрузка примера…');
-    try {
-      showSource(await getExample(), 'Пример с переходом');
-    } catch (error) {
-      setError(errorMessage(error));
-      setStatus('Не удалось загрузить пример.');
-    } finally {
-      setBusy(false);
-    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -192,8 +175,7 @@ export function App(): ReactElement {
             regionError={validationError}
             confidence={confidence}
             modelMissing={service === 'missing-model'}
-            onFile={(file) => showSource(file, file.name)}
-            onExample={loadExample}
+            onFile={showSource}
             onDraw={() => {
               changeRegion([]);
               setDrawing(true);

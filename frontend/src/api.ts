@@ -25,12 +25,6 @@ export async function getHealth(signal: AbortSignal): Promise<Health> {
   return response.json();
 }
 
-export async function getExample(): Promise<Blob> {
-  const response = await fetch('/example');
-  if (!response.ok) throw new Error('Не удалось загрузить пример.');
-  return response.blob();
-}
-
 export async function analyze(
   file: Blob,
   region: Point[],

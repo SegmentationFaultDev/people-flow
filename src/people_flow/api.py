@@ -81,14 +81,6 @@ def health():
     return {"status": "ok", "yolox_ready": model_path().is_file(), "detectors": ["yolox", "hog"]}
 
 
-@app.get("/example", include_in_schema=False)
-def example():
-    path = ROOT / "web" / "demo.webm"
-    if not path.is_file():
-        raise HTTPException(404, "The bundled example video is missing")
-    return FileResponse(path, media_type="video/webm")
-
-
 @app.post("/analyze")
 def analyze(
     file: UploadFile = File(...),

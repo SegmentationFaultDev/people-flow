@@ -36,17 +36,16 @@ function jsonResponse(body: unknown, status = 200): Response {
 beforeEach(() => {
   fetchMock = vi.fn<typeof fetch>(async (url) => {
     if (url === '/health') return jsonResponse({ yolox_ready: true });
-    if (url === '/example')
-      return new Response(new Blob(['video'], { type: 'video/webm' }));
     if (url === '/analyze') return jsonResponse(report);
     throw new Error(`Unexpected request: ${url}`);
   });
   vi.stubGlobal('fetch', fetchMock);
 });
 
-async function loadExample(): Promise<void> {
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Взять пример с переходом' }),
+async function uploadVideo(): Promise<void> {
+  await userEvent.upload(
+    screen.getByLabelText<HTMLInputElement>('Видео для анализа'),
+    new File(['video'], 'video.mp4', { type: 'video/mp4' }),
   );
   await screen.findByRole('heading', { name: 'Исходное видео' });
 }
@@ -75,7 +74,7 @@ describe('People Flow interface', () => {
 
   it('submits the selected video and area, displays results, and invalidates them on keyboard editing', async () => {
     const { container } = render(<App />);
-    await loadExample();
+    await uploadVideo();
     await userEvent.click(
       screen.getByRole('button', { name: 'Посчитать людей' }),
     );
@@ -123,7 +122,7 @@ describe('People Flow interface', () => {
 
   it('draws a concave area and prevents analysis until drawing is finished', async () => {
     const { container } = render(<App />);
-    await loadExample();
+    await uploadVideo();
     await userEvent.click(screen.getByRole('button', { name: 'Нарисовать' }));
     const editor = container.querySelector('.region-editor')!;
     vi.spyOn(editor, 'getBoundingClientRect').mockReturnValue({
@@ -172,7 +171,7 @@ describe('People Flow interface', () => {
       finish = resolve;
     });
     render(<App />);
-    await loadExample();
+    await uploadVideo();
     fetchMock.mockImplementationOnce(() => pending);
     await userEvent.click(
       screen.getByRole('button', { name: 'Посчитать людей' }),
@@ -182,9 +181,7 @@ describe('People Flow interface', () => {
         .disabled,
     ).toBe(true);
     expect(
-      screen.getByRole<HTMLButtonElement>('button', {
-        name: 'Взять пример с переходом',
-      }).disabled,
+      screen.getByLabelText<HTMLInputElement>('Видео для анализа').disabled,
     ).toBe(true);
     await act(async () =>
       finish(jsonResponse({ detail: 'Видео не декодируется' }, 422)),
