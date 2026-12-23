@@ -10,7 +10,8 @@ from time import perf_counter, perf_counter_ns
 import cv2
 import numpy as np
 
-from .counting import LineCounter
+from .counting import AreaCounter, LineCounter
+from .geometry import validate_region
 from .detection import Detector
 from .tracking import CentroidTracker, Track
 
@@ -21,21 +22,38 @@ class VideoConfig:
     dead_band: float = 0.02
     max_frames: int = 900
     max_width: int = 960
+    region: tuple[tuple[float, float], ...] | None = None
 
     def __post_init__(self):
         if not 1 <= self.max_frames <= 3600 or not 128 <= self.max_width <= 1280:
             raise ValueError("Use 1–3600 frames and a processing width of 128–1280 pixels")
-        LineCounter(self.line_y, self.dead_band)
+        if self.region is None:
+            LineCounter(self.line_y, self.dead_band)
+        else:
+            if not 0 <= self.dead_band < 0.5:
+                raise ValueError("Invalid area dead band")
+            object.__setattr__(self, "region", validate_region(self.region))
 
 
-def annotate(frame: np.ndarray, tracks: list[Track], counter: LineCounter) -> np.ndarray:
+def annotate(
+    frame: np.ndarray, tracks: list[Track], counter: LineCounter | AreaCounter
+) -> np.ndarray:
     result = frame.copy()
     height, width = frame.shape[:2]
-    y = round(counter.line_y * height)
-    cv2.line(result, (0, y), (width - 1, y), (30, 210, 250), 2)
+    if isinstance(counter, AreaCounter):
+        polygon = np.rint(np.array(counter.region) * (width, height)).astype(np.int32)
+        overlay = result.copy()
+        cv2.fillPoly(overlay, [polygon], (70, 180, 90))
+        result = cv2.addWeighted(overlay, 0.15, result, 0.85, 0)
+        cv2.polylines(result, [polygon], True, (70, 210, 100), 2)
+    else:
+        y = round(counter.line_y * height)
+        cv2.line(result, (0, y), (width - 1, y), (30, 210, 250), 2)
     for track in tracks:
         x1, y1, x2, y2 = (round(value) for value in track.box)
         color = ((track.track_id * 67) % 180 + 75, 200, (track.track_id * 29) % 180 + 75)
+        if isinstance(counter, AreaCounter):
+            color = (70, 210, 100) if track.track_id in counter.inside_ids else (150, 150, 150)
         cv2.rectangle(result, (x1, y1), (x2, y2), color, 2)
         cv2.circle(result, tuple(round(value) for value in track.anchor), 3, color, -1)
         cv2.putText(
@@ -48,7 +66,12 @@ def annotate(frame: np.ndarray, tracks: list[Track], counter: LineCounter) -> np
             1,
             cv2.LINE_AA,
         )
-    label = f"DOWN {counter.counts['down']}    UP {counter.counts['up']}    VISIBLE {len(tracks)}"
+    if isinstance(counter, AreaCounter):
+        label = f"ENTER {counter.counts['entered']}    EXIT {counter.counts['exited']}    INSIDE {len(counter.inside_ids)}"
+    else:
+        label = (
+            f"DOWN {counter.counts['down']}    UP {counter.counts['up']}    VISIBLE {len(tracks)}"
+        )
     cv2.rectangle(result, (0, 0), (width, 35), (24, 28, 35), -1)
     cv2.putText(
         result, label, (12, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (240, 240, 240), 1, cv2.LINE_AA
@@ -57,7 +80,11 @@ def annotate(frame: np.ndarray, tracks: list[Track], counter: LineCounter) -> np
 
 
 def process_video(source: Path, output: Path, detector: Detector, config: VideoConfig) -> dict:
-    counter = LineCounter(config.line_y, config.dead_band)
+    counter = (
+        AreaCounter(config.region, config.dead_band)
+        if config.region is not None
+        else LineCounter(config.line_y, config.dead_band)
+    )
     output.mkdir(parents=True, exist_ok=True)
     capture = cv2.VideoCapture(str(source))
     writer = None
@@ -86,7 +113,7 @@ def process_video(source: Path, output: Path, detector: Detector, config: VideoC
             frame = cv2.resize(frame, (width, height))
             measured = perf_counter_ns()
             tracks = tracker.update(detector.detect(frame))
-            counter.update(tracks, tracker.active_ids, frame_index, height, fps)
+            counter.update(tracks, tracker.active_ids, frame_index, height, fps, width=width)
             writer.write(annotate(frame, tracks, counter))
             latencies.append(perf_counter_ns() - measured)
             frame_index += 1
@@ -112,7 +139,11 @@ def process_video(source: Path, output: Path, detector: Detector, config: VideoC
             "duration_seconds": frame_index / fps,
             "width": width,
             "height": height,
-            "line_y": config.line_y,
+            "mode": "area" if config.region is not None else "line",
+            "region": [list(point) for point in config.region]
+            if config.region is not None
+            else None,
+            "line_y": config.line_y if config.region is None else None,
             "dead_band": config.dead_band,
             "anchor": "bounding_box_bottom_center",
             "confirmed_track_ids": tracker.confirmed_tracks,

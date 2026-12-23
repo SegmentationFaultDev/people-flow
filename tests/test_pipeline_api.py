@@ -131,3 +131,28 @@ def test_busy_and_result_retention(client, video):
         key, _ = api.create_job()
         api.ACTIVE.remove(key)
     assert len(list(api.results_root().iterdir())) == 8
+
+
+def test_api_area_analysis(client, video):
+    region = [[0.3, 0.4], [0.7, 0.4], [0.7, 0.65], [0.3, 0.65]]
+    response = upload(client, video, region=json.dumps(region))
+    assert response.status_code == 200
+    report = response.json()
+    assert report["mode"] == "area"
+    assert report["counts"] == {"entered": 1, "exited": 1}
+    assert report["occupancy"]["maximum"] == 1
+
+
+@pytest.mark.parametrize(
+    "region",
+    [
+        "null",
+        "{}",
+        "not json",
+        " " * 8193,
+        "[[0,0],[1,1],[0,1],[1,0]]",
+        "[[0,0],[1,0],[1,2]]",
+    ],
+)
+def test_api_rejects_invalid_area(client, video, region):
+    assert upload(client, video, region=region).status_code == 400

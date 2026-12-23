@@ -16,12 +16,13 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     setup = commands.add_parser("setup", help="Download and verify the Apache-2.0 YOLOX weights")
     setup.add_argument("--weights", type=Path, default=model_path())
-    analyze = commands.add_parser("analyze", help="Track people and count line crossings")
+    analyze = commands.add_parser("analyze", help="Track people and count line or area transitions")
     analyze.add_argument("video", type=Path)
     analyze.add_argument("--output", type=Path, default=Path("outputs/analysis"))
     analyze.add_argument("--detector", choices=("yolox", "hog"), default="yolox")
     analyze.add_argument("--weights", type=Path, default=model_path())
     analyze.add_argument("--line-y", type=float, default=0.72)
+    analyze.add_argument("--region", type=Path, help="JSON file with normalized polygon vertices")
     analyze.add_argument("--confidence", type=float, default=0.35)
     analyze.add_argument("--max-frames", type=int, default=900)
     args = parser.parse_args()
@@ -35,7 +36,10 @@ def main() -> None:
         if args.output.exists() and any(args.output.iterdir()):
             raise ValueError("Use an empty output directory to preserve previous reports")
         detector = make_detector(args.detector, args.weights, args.confidence)
-        config = VideoConfig(line_y=args.line_y, max_frames=args.max_frames)
+        region = json.loads(args.region.read_text()) if args.region else None
+        if args.region and region is None:
+            raise ValueError("Region must contain polygon vertices")
+        config = VideoConfig(line_y=args.line_y, max_frames=args.max_frames, region=region)
         report = process_video(args.video, args.output, detector, config)
         print(
             json.dumps(

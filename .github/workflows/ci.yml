@@ -18,7 +18,7 @@ jobs:
       - name: Real ONNX inference and video smoke test
         run: |
           uv run people-flow setup
-          uv run people-flow analyze src/people_flow/web/demo.webm --output /tmp/people-flow-ci --max-frames 12
-          uv run python -c "import json; r=json.load(open('/tmp/people-flow-ci/report.json')); assert r['frames_processed']==12 and r['truncated']"
+          uv run people-flow analyze src/people_flow/web/demo.webm --region docs/region.json --output /tmp/people-flow-ci --max-frames 12
+          uv run python -c "import json; r=json.load(open('/tmp/people-flow-ci/report.json')); assert r['mode']=='area' and r['frames_processed']==12 and r['truncated'] and r['occupancy']['maximum']>0 and r['confirmed_track_ids']>0"
       - name: Build container
         run: docker build -t people-flow .

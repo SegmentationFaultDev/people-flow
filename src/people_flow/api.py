@@ -1,5 +1,6 @@
 """Local video analysis with bounded uploads and separate detector instances."""
 
+import json
 import os
 import re
 import shutil
@@ -91,13 +92,21 @@ def analyze(
     line_y: float = Form(0.72),
     confidence: float = Form(0.35),
     max_frames: int = Form(900),
+    region: str | None = Form(None),
 ):
     if detector not in {"yolox", "hog"}:
         raise HTTPException(400, "Unknown detector")
     if not 0 < confidence < 1:
         raise HTTPException(400, "Confidence must be between zero and one")
     try:
-        config = VideoConfig(line_y=line_y, max_frames=max_frames)
+        points = None
+        if region is not None:
+            if len(region) > 8192:
+                raise ValueError("Region JSON is too large")
+            points = json.loads(region)
+            if points is None:
+                raise ValueError("Region must contain polygon vertices")
+        config = VideoConfig(line_y=line_y, max_frames=max_frames, region=points)
     except ValueError as error:
         raise HTTPException(400, str(error)) from None
     if not CAPACITY.acquire(blocking=False):
