@@ -28,13 +28,17 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest -q
-      - run: uv sync --locked --extra training
-      - run: uv run --extra training pytest -q tests/test_training_torch.py tests/test_yolox_training.py tests/test_crowdhuman.py tests/test_crowdhuman_training.py
+      - run: uv sync --locked --extra training --extra yolox
+      - run: uv run --extra training --extra yolox pytest -q tests/test_yolox_training.py tests/test_crowdhuman.py tests/test_crowdhuman_training.py
       - run: uv build
       - name: Real ONNX inference and video smoke test
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          uv run people-flow setup
-          uv run people-flow analyze src/people_flow/web/demo.webm --region docs/region.json --output /tmp/people-flow-ci --max-frames 12
-          uv run python -c "import json; r=json.load(open('/tmp/people-flow-ci/report.json')); assert r['mode']=='area' and r['frames_processed']==12 and r['truncated'] and r['occupancy']['maximum']>0 and r['confirmed_track_ids']>0"
+          for detector in yolox yolox-crowdhuman; do
+            uv run people-flow setup --detector "$detector"
+            uv run people-flow analyze src/people_flow/web/demo.webm --detector "$detector" --region docs/region.json --output "/tmp/people-flow-ci-$detector" --max-frames 12
+          done
+          uv run python -c "import json; from pathlib import Path; reports=[json.loads((Path('/tmp') / f'people-flow-ci-{name}' / 'report.json').read_text()) for name in ('yolox', 'yolox-crowdhuman')]; assert all(r['mode']=='area' and r['frames_processed']==12 and r['truncated'] and r['occupancy']['maximum']>0 and r['confirmed_track_ids']>0 for r in reports)"
       - name: Build container
         run: docker build -t people-flow .

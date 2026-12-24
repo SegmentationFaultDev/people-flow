@@ -275,19 +275,19 @@ def test_application_base_path_and_docs(client):
 @pytest.mark.parametrize(
     "detector, environment, health_key",
     [
-        ("ssdlite", "PEOPLE_FLOW_PEDESTRIAN_MODEL", "ssdlite_ready"),
-        ("yolox-m", "PEOPLE_FLOW_YOLOX_M_MODEL", "yolox_m_ready"),
+        ("yolox", "PEOPLE_FLOW_MODEL", "yolox_ready"),
+        ("yolox-crowdhuman", "PEOPLE_FLOW_CROWDHUMAN_MODEL", "crowdhuman_ready"),
     ],
 )
 def test_trained_detector_selection_health_and_missing_weights(
     client, video, monkeypatch, tmp_path, detector, environment, health_key
 ):
-    weights = tmp_path / "pedestrian.onnx"
+    weights = tmp_path / "model.onnx"
     weights.touch()
     monkeypatch.setenv(environment, str(weights))
     health = client.get(f"{api.BASE_PATH}/health").json()
     assert health[health_key] is True
-    assert health["detectors"] == ["yolox", "yolox-m", "ssdlite"]
+    assert health["detectors"] == ["yolox", "yolox-crowdhuman"]
     seen = []
 
     def create(name, path, confidence):
@@ -305,3 +305,10 @@ def test_trained_detector_selection_health_and_missing_weights(
     response = upload(client, video, detector=detector)
     assert response.status_code == 503
     assert f"setup --detector {detector}" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("detector", ["ssdlite", "yolox-m"])
+def test_removed_detectors_are_rejected_by_api(client, video, detector):
+    response = upload(client, video, detector=detector)
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Unknown detector"

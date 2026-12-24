@@ -5,16 +5,8 @@ import type { Detector } from './api';
 import { Icon } from './Icon';
 
 const DETECTOR_LABELS: Record<Detector, string> = {
-  yolox: 'YOLOX-s',
-  'yolox-m': 'YOLOX-m',
-  ssdlite: 'SSDLite',
-};
-
-const DETECTOR_HINTS: Record<Detector, string> = {
-  yolox: 'Предобученная нейросеть YOLOX-s.',
-  'yolox-m':
-    'Более крупная нейросеть, дообученная на уличных пешеходах Penn-Fudan. На CPU работает медленнее.',
-  ssdlite: 'Лёгкая нейросеть, дообученная на уличных пешеходах Penn-Fudan.',
+  yolox: 'YOLOX-m',
+  'yolox-crowdhuman': 'YOLOX-m (дообученная)',
 };
 
 export interface Source {
@@ -142,10 +134,6 @@ export function Settings(props: SettingsProps): ReactElement {
               ? 'Отметьте на видео 3–32 вершины, затем нажмите «Готово».'
               : 'Нажмите «Нарисовать» и отметьте 3–32 вершины. Точки готовой области можно перетаскивать.'}
           </p>
-          <p className="hint">
-            Для точной настройки выберите вершину: стрелки перемещают её, Delete
-            удаляет.
-          </p>
           {showRegionError && (
             <p className="notice notice-error" role="alert">
               {regionError}
@@ -164,11 +152,12 @@ export function Settings(props: SettingsProps): ReactElement {
               props.onDetector(event.currentTarget.value as Detector)
             }
           >
-            <option value="yolox-m">YOLOX-m (дообученный)</option>
-            <option value="yolox">YOLOX-s (нейросеть)</option>
-            <option value="ssdlite">SSDLite (дообученный)</option>
+            <option value="yolox">YOLOX-m</option>
+            <option value="yolox-crowdhuman">YOLOX-m (дообученная)</option>
           </select>
-          <p className="hint">{DETECTOR_HINTS[props.detector]}</p>
+          {props.detector === 'yolox-crowdhuman' && (
+            <p className="hint">YOLOX-m после дообучения на CrowdHuman</p>
+          )}
         </div>
         <div className="field">
           <label className="field-label" htmlFor="confidence">

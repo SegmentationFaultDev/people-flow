@@ -1,0 +1,269 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "macOS-26.7.1-arm64-arm-64bit",
+    "opencv": "4.12.0",
+    "numpy": "2.2.6",
+    "opencv_threads": 2,
+    "parallel_analyses": 1
+  },
+  "confidence": 0.35,
+  "region": [
+    [
+      0.15,
+      0.35
+    ],
+    [
+      0.85,
+      0.35
+    ],
+    [
+      0.85,
+      0.9
+    ],
+    [
+      0.15,
+      0.9
+    ]
+  ],
+  "max_frames": 900,
+  "max_width": 960,
+  "limitations": [
+    "Clips have no crossing or box ground truth. Counts and detection totals are observations, not accuracy metrics.",
+    "All source frames are processed in order with the same region and confidence. No settings selected from these clips.",
+    "Latency percentiles use individual operations after 20 warmup frames; fewer than 1000 observations limits tail estimates. Raw operations are in outputs/crowdhuman-comparison/<clip>/<detector>/latency.csv."
+  ],
+  "videos": {
+    "01 – Пешеходы, неподвижная камера.mp4": {
+      "source_sha256": "33a0114f3f1c9037caa409dae5c08785e834f973faec38851b6502aa6415af8e",
+      "models": {
+        "yolox-crowdhuman": {
+          "frames_processed": 300,
+          "source_fps": 10.0,
+          "duration_seconds": 30.0,
+          "width": 768,
+          "height": 576,
+          "counts": {
+            "entered": 11,
+            "exited": 8
+          },
+          "occupancy": {
+            "current": 6,
+            "maximum": 6
+          },
+          "confirmed_track_ids": 13,
+          "processing_seconds": 43.57929608298582,
+          "processing_fps": 6.884002885882447,
+          "latency": {
+            "percentiles_ms": {
+              "p50": 142.299083,
+              "p90": 153.4729706,
+              "p95": 159.11434194999998,
+              "p98": 172.83924314,
+              "p99": 175.95270568
+            },
+            "warmup_frames": 20,
+            "observations": 280,
+            "method": "numpy.percentile, linear interpolation, individual frame operations",
+            "scope": "detection, tracking, counting, drawing and writer.write; excludes decoding and final encoder flush",
+            "tail_limit": true
+          },
+          "weights_sha256": "3840e8ae93ac312e42486c0c445594160060e1e6fc8f07126a570704b31a575a",
+          "mean_detections": 6.526666666666666,
+          "max_detections": 9,
+          "local_output": "outputs/crowdhuman-comparison/clip-1/yolox-crowdhuman"
+        },
+        "yolox": {
+          "frames_processed": 300,
+          "source_fps": 10.0,
+          "duration_seconds": 30.0,
+          "width": 768,
+          "height": 576,
+          "counts": {
+            "entered": 11,
+            "exited": 8
+          },
+          "occupancy": {
+            "current": 6,
+            "maximum": 6
+          },
+          "confirmed_track_ids": 16,
+          "processing_seconds": 47.636114708002424,
+          "processing_fps": 6.297742833119906,
+          "latency": {
+            "percentiles_ms": {
+              "p50": 153.442125,
+              "p90": 173.2355461,
+              "p95": 181.70663159999998,
+              "p98": 191.75648372000003,
+              "p99": 199.58298625
+            },
+            "warmup_frames": 20,
+            "observations": 280,
+            "method": "numpy.percentile, linear interpolation, individual frame operations",
+            "scope": "detection, tracking, counting, drawing and writer.write; excludes decoding and final encoder flush",
+            "tail_limit": true
+          },
+          "weights_sha256": "8969f3af79b3cf9a9f0ff2ffc1749b06196000b705fcaf5dbc2153e06126035c",
+          "mean_detections": 6.456666666666667,
+          "max_detections": 9,
+          "local_output": "outputs/crowdhuman-comparison/clip-1/yolox"
+        }
+      }
+    },
+    "02 – Переход в Торонто.mp4": {
+      "source_sha256": "5b1291959ba7767f535653ca472a44079ec30c5a806ca8a45a738608837abbc6",
+      "models": {
+        "yolox-crowdhuman": {
+          "frames_processed": 144,
+          "source_fps": 12.0,
+          "duration_seconds": 12.0,
+          "width": 960,
+          "height": 540,
+          "counts": {
+            "entered": 28,
+            "exited": 14
+          },
+          "occupancy": {
+            "current": 19,
+            "maximum": 33
+          },
+          "confirmed_track_ids": 87,
+          "processing_seconds": 26.699324459012132,
+          "processing_fps": 5.393394886116455,
+          "latency": {
+            "percentiles_ms": {
+              "p50": 186.448646,
+              "p90": 200.68348319999998,
+              "p95": 203.58386695,
+              "p98": 209.80895767999993,
+              "p99": 213.05501216
+            },
+            "warmup_frames": 20,
+            "observations": 124,
+            "method": "numpy.percentile, linear interpolation, individual frame operations",
+            "scope": "detection, tracking, counting, drawing and writer.write; excludes decoding and final encoder flush",
+            "tail_limit": true
+          },
+          "weights_sha256": "3840e8ae93ac312e42486c0c445594160060e1e6fc8f07126a570704b31a575a",
+          "mean_detections": 35.423611111111114,
+          "max_detections": 43,
+          "local_output": "outputs/crowdhuman-comparison/clip-2/yolox-crowdhuman"
+        },
+        "yolox": {
+          "frames_processed": 144,
+          "source_fps": 12.0,
+          "duration_seconds": 12.0,
+          "width": 960,
+          "height": 540,
+          "counts": {
+            "entered": 19,
+            "exited": 11
+          },
+          "occupancy": {
+            "current": 6,
+            "maximum": 13
+          },
+          "confirmed_track_ids": 62,
+          "processing_seconds": 27.892959666991374,
+          "processing_fps": 5.162593060011846,
+          "latency": {
+            "percentiles_ms": {
+              "p50": 189.919062,
+              "p90": 210.00904580000002,
+              "p95": 217.94315444999998,
+              "p98": 226.89096635999996,
+              "p99": 232.42574124999996
+            },
+            "warmup_frames": 20,
+            "observations": 124,
+            "method": "numpy.percentile, linear interpolation, individual frame operations",
+            "scope": "detection, tracking, counting, drawing and writer.write; excludes decoding and final encoder flush",
+            "tail_limit": true
+          },
+          "weights_sha256": "8969f3af79b3cf9a9f0ff2ffc1749b06196000b705fcaf5dbc2153e06126035c",
+          "mean_detections": 15.04861111111111,
+          "max_detections": 20,
+          "local_output": "outputs/crowdhuman-comparison/clip-2/yolox"
+        }
+      }
+    },
+    "03 – Толпа на Сибуе.mp4": {
+      "source_sha256": "91c14fc36ae748102a33fc0a7d9372710360a9de1cec3637a3c3fa0d99bca965",
+      "models": {
+        "yolox-crowdhuman": {
+          "frames_processed": 240,
+          "source_fps": 12.0,
+          "duration_seconds": 20.0,
+          "width": 960,
+          "height": 540,
+          "counts": {
+            "entered": 256,
+            "exited": 288
+          },
+          "occupancy": {
+            "current": 38,
+            "maximum": 84
+          },
+          "confirmed_track_ids": 478,
+          "processing_seconds": 52.8204329580185,
+          "processing_fps": 4.543696190274532,
+          "latency": {
+            "percentiles_ms": {
+              "p50": 229.092375,
+              "p90": 243.6286169,
+              "p95": 247.29145595,
+              "p98": 269.54374058,
+              "p99": 332.816877
+            },
+            "warmup_frames": 20,
+            "observations": 220,
+            "method": "numpy.percentile, linear interpolation, individual frame operations",
+            "scope": "detection, tracking, counting, drawing and writer.write; excludes decoding and final encoder flush",
+            "tail_limit": true
+          },
+          "weights_sha256": "3840e8ae93ac312e42486c0c445594160060e1e6fc8f07126a570704b31a575a",
+          "mean_detections": 100.0,
+          "max_detections": 100,
+          "local_output": "outputs/crowdhuman-comparison/clip-3/yolox-crowdhuman"
+        },
+        "yolox": {
+          "frames_processed": 240,
+          "source_fps": 12.0,
+          "duration_seconds": 20.0,
+          "width": 960,
+          "height": 540,
+          "counts": {
+            "entered": 90,
+            "exited": 109
+          },
+          "occupancy": {
+            "current": 21,
+            "maximum": 32
+          },
+          "confirmed_track_ids": 264,
+          "processing_seconds": 53.33994870900642,
+          "processing_fps": 4.499441896903739,
+          "latency": {
+            "percentiles_ms": {
+              "p50": 226.289917,
+              "p90": 258.6912372,
+              "p95": 266.64186044999997,
+              "p98": 305.17142896000007,
+              "p99": 331.77230771
+            },
+            "warmup_frames": 20,
+            "observations": 220,
+            "method": "numpy.percentile, linear interpolation, individual frame operations",
+            "scope": "detection, tracking, counting, drawing and writer.write; excludes decoding and final encoder flush",
+            "tail_limit": true
+          },
+          "weights_sha256": "8969f3af79b3cf9a9f0ff2ffc1749b06196000b705fcaf5dbc2153e06126035c",
+          "mean_detections": 29.95,
+          "max_detections": 59,
+          "local_output": "outputs/crowdhuman-comparison/clip-3/yolox"
+        }
+      }
+    }
+  }
+}

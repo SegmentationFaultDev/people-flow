@@ -97,8 +97,7 @@ def health():
     return {
         "status": "ok",
         "yolox_ready": model_path().is_file(),
-        "ssdlite_ready": model_path("ssdlite").is_file(),
-        "yolox_m_ready": model_path("yolox-m").is_file(),
+        "crowdhuman_ready": model_path("yolox-crowdhuman").is_file(),
         "detectors": list(DETECTOR_NAMES),
     }
 

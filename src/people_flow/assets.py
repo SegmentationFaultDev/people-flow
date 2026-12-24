@@ -1,34 +1,28 @@
-"""Retrieve the documented model without downloading anything during inference."""
+"""Retrieve the documented models without downloading anything during inference."""
 
 import hashlib
 import os
 import subprocess
 import tempfile
-import urllib.request
 from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import urlopen
 
-MODEL_REVISION = "a74cdfad334b102cbd8daed769fbe1d4cb1c327a"
-MODEL_URL = (
-    "https://media.githubusercontent.com/media/opencv/opencv_zoo/"
-    + MODEL_REVISION
-    + "/models/object_detection_yolox/object_detection_yolox_2022nov.onnx"
-)
-MODEL_SHA256 = "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"
-
-
-PEDESTRIAN_URL = "https://github.com/SegmentationFaultDev/people-flow/releases/download/pedestrian-v1/pedestrian.onnx"
-PEDESTRIAN_SHA256 = "8f95c8258dd93f4a78774f1d4b58dde58f37332eb40446621f4a2f2e75aa7c4f"
-
-
-YOLOX_M_SHA256 = "b5110f371c5614e822cf9cc8b3ec02d802ecd8547e921c50c5301f75d5679104"
+MODEL_REPOSITORY = "SegmentationFaultDev/people-flow"
+MODEL_RELEASE = "models-v1"
+MAX_MODEL_BYTES = 100 * 1024 * 1024
+MODEL_FILENAME = "yolox.onnx"
+CROWDHUMAN_FILENAME = "yolox-crowdhuman.onnx"
+MODEL_SHA256 = "8969f3af79b3cf9a9f0ff2ffc1749b06196000b705fcaf5dbc2153e06126035c"
+CROWDHUMAN_SHA256 = "3840e8ae93ac312e42486c0c445594160060e1e6fc8f07126a570704b31a575a"
 
 
 def model_path(detector: str = "yolox") -> Path:
-    if detector == "yolox-m":
-        return Path(os.environ.get("PEOPLE_FLOW_YOLOX_M_MODEL", "models/yolox-m.onnx"))
-    if detector == "ssdlite":
-        return Path(os.environ.get("PEOPLE_FLOW_PEDESTRIAN_MODEL", "models/pedestrian.onnx"))
-    return Path(os.environ.get("PEOPLE_FLOW_MODEL", "models/yolox.onnx"))
+    if detector == "yolox-crowdhuman":
+        return Path(os.environ.get("PEOPLE_FLOW_CROWDHUMAN_MODEL", f"models/{CROWDHUMAN_FILENAME}"))
+    if detector == "yolox":
+        return Path(os.environ.get("PEOPLE_FLOW_MODEL", f"models/{MODEL_FILENAME}"))
+    raise ValueError("Unknown detector")
 
 
 def sha256(path: Path) -> str:
@@ -39,13 +33,60 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _download_model(destination: Path, filename: str) -> None:
+    url = f"https://github.com/{MODEL_REPOSITORY}/releases/download/{MODEL_RELEASE}/{filename}"
+    try:
+        with urlopen(url, timeout=30) as response, destination.open("wb") as stream:
+            size = 0
+            while chunk := response.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_MODEL_BYTES:
+                    raise ValueError("The model download exceeds 100 MiB")
+                stream.write(chunk)
+        return
+    except HTTPError as error:
+        if error.code not in (401, 403, 404):
+            raise RuntimeError(
+                "Could not download the model release; check GitHub availability"
+            ) from None
+    except (URLError, TimeoutError):
+        raise RuntimeError(
+            "Could not download the model release; check your network connection"
+        ) from None
+    try:
+        subprocess.run(
+            [
+                "gh",
+                "release",
+                "download",
+                MODEL_RELEASE,
+                "--repo",
+                MODEL_REPOSITORY,
+                "--pattern",
+                filename,
+                "--output",
+                str(destination),
+                "--clobber",
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            timeout=120,
+        )
+    except (OSError, subprocess.SubprocessError):
+        raise RuntimeError(
+            "The model release is unavailable. For a private repository, install GitHub CLI (gh), "
+            f"run gh auth login and check access to {MODEL_REPOSITORY}"
+        ) from None
+    if destination.stat().st_size > MAX_MODEL_BYTES:
+        raise ValueError("The model download exceeds 100 MiB")
+
+
 def prepare_model(destination: Path, detector: str = "yolox") -> Path:
     if detector == "yolox":
-        checksum = MODEL_SHA256
-    elif detector == "ssdlite":
-        checksum = PEDESTRIAN_SHA256
-    elif detector == "yolox-m":
-        checksum = YOLOX_M_SHA256
+        filename, checksum = MODEL_FILENAME, MODEL_SHA256
+    elif detector == "yolox-crowdhuman":
+        filename, checksum = CROWDHUMAN_FILENAME, CROWDHUMAN_SHA256
     else:
         raise ValueError("No downloadable weights for this detector")
     if destination.exists():
@@ -57,49 +98,7 @@ def prepare_model(destination: Path, detector: str = "yolox") -> Path:
     try:
         with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as temporary:
             temporary_path = Path(temporary.name)
-            if detector in {"ssdlite", "yolox-m"}:
-                release, filename = (
-                    ("yolox-m-v1", "yolox-m.onnx")
-                    if detector == "yolox-m"
-                    else ("pedestrian-v1", "pedestrian.onnx")
-                )
-                try:
-                    subprocess.run(
-                        [
-                            "gh",
-                            "release",
-                            "download",
-                            release,
-                            "--repo",
-                            "SegmentationFaultDev/people-flow",
-                            "--pattern",
-                            filename,
-                            "--output",
-                            str(temporary_path),
-                            "--clobber",
-                        ],
-                        check=True,
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.PIPE,
-                        timeout=120,
-                    )
-                except (OSError, subprocess.SubprocessError):
-                    raise RuntimeError(
-                        "Private model download requires GitHub CLI (gh) authenticated with access to SegmentationFaultDev/people-flow"
-                    ) from None
-                if temporary_path.stat().st_size > 100 * 1024 * 1024:
-                    raise ValueError("The model download exceeds 100 MiB")
-            else:
-                request = urllib.request.Request(
-                    MODEL_URL, headers={"User-Agent": "people-flow/0.2"}
-                )
-                with urllib.request.urlopen(request, timeout=60) as response:
-                    size = 0
-                    while chunk := response.read(1024 * 1024):
-                        size += len(chunk)
-                        if size > 100 * 1024 * 1024:
-                            raise ValueError("The model download exceeds 100 MiB")
-                        temporary.write(chunk)
+        _download_model(temporary_path, filename)
         if sha256(temporary_path) != checksum:
             raise ValueError("Downloaded model checksum does not match the pinned weights")
         temporary_path.replace(destination)

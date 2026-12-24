@@ -62,36 +62,7 @@ def test_rgb_top_left_letterbox(detector):
     assert detector.detect(np.full((100, 200, 3), (10, 20, 30), dtype=np.uint8)) == []
 
 
-def test_ssdlite_decoding_nms_clipping_and_bad_output(tmp_path, monkeypatch):
-    from people_flow.detection import SSDLiteDetector
-
-    class Network:
-        def setPreferableBackend(self, _):
-            pass
-
-        def setPreferableTarget(self, _):
-            pass
-
-    weights = tmp_path / "ssd.onnx"
-    weights.touch()
-    monkeypatch.setattr(cv2.dnn, "readNetFromONNX", lambda _: Network())
-    detector = SSDLiteDetector(weights)
-    raw = np.zeros((3234, 5), dtype=np.float32)
-    raw[0] = [32, 32, 96, 160, 0.9]
-    raw[1] = [33, 33, 97, 161, 0.8]
-    raw[2] = [-10, 200, 400, 400, 0.7]
-    raw[3] = [0, 0, 20, 20, 0.1]
-    raw[4] = [0, 0, np.nan, 20, 0.9]
-    found = detector.decode(raw, 640, 160)
-    assert len(found) == 2
-    assert found[0].box == pytest.approx((64, 16, 192, 80))
-    assert found[1].box == pytest.approx((0, 100, 640, 160))
-    assert detector.decode(np.zeros_like(raw), 640, 160) == []
-    with pytest.raises(ValueError, match="Unexpected SSDLite"):
-        detector.decode(np.zeros((1, 5)), 640, 160)
-
-
-@pytest.mark.parametrize("name", ["yolox", "yolox-m"])
+@pytest.mark.parametrize("name", ["yolox", "yolox-crowdhuman"])
 def test_yolox_variants_preserve_reported_name(detector, tmp_path, name):
     from people_flow.detection import make_detector
 

@@ -41,13 +41,12 @@ export function App(): ReactElement {
   const [region, setRegion] = useState<Point[]>(defaultRegion);
   const [drawing, setDrawing] = useState(false);
   const [confidence, setConfidence] = useState('0.35');
-  const [detector, setDetector] = useState<Detector>('yolox-m');
+  const [detector, setDetector] = useState<Detector>('yolox');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Analysis | null>(null);
   const [models, setModels] = useState({
     yolox: false,
-    'yolox-m': false,
-    ssdlite: false,
+    'yolox-crowdhuman': false,
   });
   const [service, setService] = useState<ServiceState>('checking');
   const [summary, setSummary] = useState('Видео ещё не обработано');
@@ -66,8 +65,7 @@ export function App(): ReactElement {
         if (!controller.signal.aborted) {
           setModels({
             yolox: health.yolox_ready,
-            'yolox-m': !!health.yolox_m_ready,
-            ssdlite: !!health.ssdlite_ready,
+            'yolox-crowdhuman': !!health.crowdhuman_ready,
           });
           setService('ready');
         }

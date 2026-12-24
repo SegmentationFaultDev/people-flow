@@ -1,4 +1,4 @@
-"""CPU ONNX pedestrian detection with YOLOX and fine-tuned SSDLite."""
+"""CPU ONNX pedestrian detection with original and CrowdHuman YOLOX."""
 
 from pathlib import Path
 from typing import Protocol
@@ -8,7 +8,7 @@ import numpy as np
 
 from .tracking import Detection
 
-DETECTOR_NAMES = ("yolox", "yolox-m", "ssdlite")
+DETECTOR_NAMES = ("yolox", "yolox-crowdhuman")
 
 
 class Detector(Protocol):
@@ -79,55 +79,9 @@ class YOLOXDetector:
         return result
 
 
-class SSDLiteDetector:
-    name = "ssdlite"
-    size = 320
-
-    def __init__(self, weights: Path, threshold: float = 0.35):
-        if not weights.is_file():
-            raise FileNotFoundError(
-                "SSDLite weights are missing; run people-flow setup --detector ssdlite"
-            )
-        self.threshold = threshold
-        self.net = cv2.dnn.readNetFromONNX(str(weights))
-        self.net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
-        self.net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
-
-    def detect(self, frame: np.ndarray) -> list[Detection]:
-        blob = cv2.dnn.blobFromImage(
-            frame, 1 / 127.5, (self.size, self.size), (127.5, 127.5, 127.5), swapRB=True
-        )
-        self.net.setInput(blob)
-        return self.decode(self.net.forward()[0], frame.shape[1], frame.shape[0])
-
-    def decode(self, raw: np.ndarray, width: int, height: int) -> list[Detection]:
-        if raw.shape != (3234, 5):
-            raise ValueError("Unexpected SSDLite output; use People Flow exported weights")
-        selected = raw[np.isfinite(raw).all(axis=1) & (raw[:, 4] >= self.threshold)].copy()
-        if not len(selected):
-            return []
-        selected[:, :4] = np.clip(selected[:, :4], 0, self.size)
-        selected[:, [0, 2]] *= width / self.size
-        selected[:, [1, 3]] *= height / self.size
-        selected = selected[(selected[:, 2] > selected[:, 0]) & (selected[:, 3] > selected[:, 1])]
-        if not len(selected):
-            return []
-        boxes = selected[:, :4].copy()
-        boxes[:, 2:] -= boxes[:, :2]
-        keep = cv2.dnn.NMSBoxes(boxes.tolist(), selected[:, 4].tolist(), self.threshold, 0.45)
-        return [
-            Detection(
-                tuple(float(value) for value in selected[index, :4]), float(selected[index, 4])
-            )
-            for index in np.asarray(keep).reshape(-1).astype(int)[:100]
-        ]
-
-
 def make_detector(name: str, weights: Path, threshold: float = 0.35) -> Detector:
-    if name in {"yolox", "yolox-m"}:
+    if name in DETECTOR_NAMES:
         detector = YOLOXDetector(weights, threshold)
         detector.name = name
         return detector
-    if name == "ssdlite":
-        return SSDLiteDetector(weights, threshold)
     raise ValueError("Unknown detector")

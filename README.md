@@ -1,33 +1,23 @@
 # People Flow
 
 Подсчёт людей в многоугольной области видео: детекция, трекинг, занятость, входы и выходы.
-Приложение выдаёт видео с рамками и ID, события в CSV и отчёт в JSON.
 
 ![Пример детекции и подсчёта](docs/demo.gif)
 
-[Кадр из результата](docs/preview.jpg) · [Отчёт прогона](reports/demo/report.json)
+## Реализация
 
-## Что сделано
-
-- Три нейросетевых детектора: предобученный YOLOX-s, дообученные YOLOX-m и SSDLite в ONNX.
-- Запуск нейросети на CPU через OpenCV DNN, без PyTorch на сервере.
-- Сопоставление детекций алгоритмом Hungarian с прогнозом положения по скорости.
+- Два варианта YOLOX-m в ONNX: исходная модель и дообученная на датасете CrowdHuman.
 - Редактор многоугольной области, включая вогнутую: рисование, перетаскивание и удаление вершин.
 - Входы, выходы, текущая и максимальная наблюдаемая занятость области.
-- Пограничная зона и подтверждение на двух последовательных кадрах против дрожания.
-- CLI, FastAPI и браузерный интерфейс на React + TypeScript с загрузкой своего видео.
+- CLI, FastAPI и браузерный интерфейс на React + TypeScript.
 - Ограничения размера загрузки, числа кадров и параллельных обработок; Docker и CI.
 
-YOLOX-s используется без дообучения. YOLOX-m дообучен целиком на GPU T4 в Colab. Для SSDLite дообучены головы классификации и регрессии рамок на Penn-Fudan. Для этого проекта я реализовал обработку видео,
-трекинг, правила подсчёта, отчёты и сервисную обвязку.
-Идея проекта – [people counter от PyImageSearch](https://pyimagesearch.com/2018/08/13/opencv-people-counter/).
-Вместо связки Caffe/dlib из статьи здесь ONNX и OpenCV DNN; код статьи не копировался.
+YOLOX-m дообучена целиком на CrowdHuman. Для этого проекта я реализовал обработку видео,
+трекинг, правила подсчёта, отчёты.
 
 ## Запуск
 
-Нужны Python 3.12, [uv](https://docs.astral.sh/uv/) и Node.js 24 LTS.
-Интерфейс собирается Vite и затем обслуживается FastAPI на том же порту.
-В Docker Node.js нужен только на этапе сборки.
+Python 3.12, [uv](https://docs.astral.sh/uv/) и Node.js 24 LTS.
 
 ```bash
 cd frontend
@@ -35,36 +25,29 @@ npm ci
 npm run build
 cd ..
 uv sync --locked
-uv run people-flow setup --detector yolox-m
+uv run people-flow setup --detector yolox
+uv run people-flow setup --detector yolox-crowdhuman
 uv run uvicorn people_flow.api:app --host 127.0.0.1 --port 8000
 ```
 
-Открыть <http://127.0.0.1:8000/video-analysis/>, выбрать свой видеофайл, выделить область и запустить анализ.
-Кнопка «Нарисовать» начинает новый контур. Отметьте 3–32 вершины на видео и нажмите «Готово».
+Открыть `/video-analysis`, выбрать свой видеофайл, выделить область и запустить анализ.
+Кнопка «Нарисовать» начинает новый контур. Отметьте вершины на видео и нажмите «Готово».
 Вершины можно перетаскивать или перемещать стрелками; Delete удаляет вершину.
-«Прямоугольник» восстанавливает готовую область. После изменения области нужен новый анализ.
-`setup --detector yolox-m` скачивает 101,3 МБ весов в `models/yolox-m.onnx` и проверяет SHA-256.
-В веб-интерфейсе по умолчанию выбран YOLOX-m; доступны также YOLOX-s и SSDLite.
-Во время анализа обращений к внешним API нет.
+`models/yolox-crowdhuman.onnx` содержит проверенные веса модели CrowdHuman.
+В веб-интерфейсе по умолчанию выбрана «YOLOX-m».
 
 ```bash
-uv run people-flow analyze src/people_flow/web/demo.webm --detector yolox-m --region docs/region.json --output outputs/demo
-uv run people-flow setup --detector ssdlite
-uv run people-flow analyze video.mp4 --detector ssdlite --line-y 0.6 --max-frames 1200 --output outputs/ssdlite
+uv run people-flow analyze src/people_flow/web/demo.webm --detector yolox-crowdhuman --region docs/region.json --output outputs/demo
 ```
 
 Пример области в `docs/region.json` содержит массив нормированных координат:
 `[[0.15,0.35],[0.85,0.35],[0.85,0.9],[0.15,0.9]]`.
-Без `--region` CLI сохраняет прежний режим линии.
 
-Результаты: `annotated.webm`, `report.json`, `events.csv`, `latency.csv`.
-Папка CLI должна быть пустой. Путь к весам можно задать через `--weights`; для сервера – `PEOPLE_FLOW_YOLOX_M_MODEL`, `PEOPLE_FLOW_MODEL` или `PEOPLE_FLOW_PEDESTRIAN_MODEL` в зависимости от детектора.
+Результаты: `annotated.webm`, `report.json`, `events.csv`, `latency.csv`. Путь к весам можно задать через `--weights`; для сервера – `PEOPLE_FLOW_CROWDHUMAN_MODEL` или `PEOPLE_FLOW_MODEL` в зависимости от детектора.
 
 ## Разработка интерфейса
 
-Исходники находятся в `frontend/src`: React-компоненты параметров, видео, редактора
-области и результатов. Геометрия и запросы к API вынесены в отдельные TypeScript-модули.
-Стили и локальный шрифт Inter сохранены.
+React-компоненты параметров, видео, редактора области и результатов. Геометрия и запросы к API вынесены в отдельные TypeScript-модули.
 
 Для разработки запусти FastAPI, затем в другом терминале:
 
@@ -75,37 +58,35 @@ npm run dev
 ```
 
 Vite выводит адрес сервера; открой путь `/video-analysis/`.
-При изменении исходников интерфейс обновляется автоматически.
-Запросы к API, результаты и шрифты проксируются на `127.0.0.1:8000`.
-После изменений выполни `npm run build`, чтобы обновить интерфейс FastAPI.
-Сборка находится в `src/people_flow/web/app`, не хранится в Git и включается в Python-пакет.
-Перед `uv build` её нужно собрать; CI и Docker делают это автоматически.
+Сборка находится в `src/people_flow/web/app`.
 
 ## Docker
 
 ```bash
-uv run people-flow setup --detector yolox-m
+uv run people-flow setup --detector yolox
+uv run people-flow setup --detector yolox-crowdhuman
 docker build -t people-flow .
 docker run --rm -p 127.0.0.1:8000:8000 -v "$(pwd)/models:/app/models:ro" people-flow
 ```
 
-Веса не включены в Git и образ. API хранит последние восемь завершённых результатов
+Веса скачиваются из [релиза models-v1](https://github.com/SegmentationFaultDev/people-flow/releases/tag/models-v1) в `models/` с проверкой SHA-256. В Git и Docker-образ они не включены; для контейнера каталог подключается командой выше.
+
+API хранит последние восемь завершённых результатов
 во временной папке контейнера. Для сохранения между запусками задай `PEOPLE_FLOW_RESULTS_DIR`
 и подключи каталог как volume.
 
 ## API
 
 ```bash
-curl -F file=@video.mp4 -F detector=yolox-m -F 'region=[[0.15,0.35],[0.85,0.35],[0.85,0.9],[0.15,0.9]]' -F confidence=0.35 \
+curl -F file=@video.mp4 -F detector=yolox-crowdhuman -F 'region=[[0.15,0.35],[0.85,0.35],[0.85,0.9],[0.15,0.9]]' -F confidence=0.35 \
   -F max_frames=900 http://127.0.0.1:8000/video-analysis/analyze
 ```
 
 `POST /video-analysis/analyze` возвращает счётчики `entered`/`exited`, `occupancy.current` и `occupancy.maximum`, события и ссылки на файлы.
-Без `region` API сохраняет режим линии с `up`/`down`.
 `GET /video-analysis/health` проверяет доступность сервиса и наличие файла весов.
-Описание запросов – <http://127.0.0.1:8000/video-analysis/docs>.
+Описание запросов – `/video-analysis/docs`.
 
-## Как интерпретировать результат
+## Результат
 
 Вход – подтверждённый переход трека снаружи внутрь области, выход – обратно.
 Первое появление уже внутри входом не считается. «Люди в области» показывает
@@ -114,18 +95,11 @@ curl -F file=@video.mp4 -F detector=yolox-m -F 'region=[[0.15,0.35],[0.85,0.35],
 поэтому счётчики не гарантируют баланс присутствующих.
 `confirmed_track_ids` – число треков, а не уникальных людей.
 
-Рекомендуется неподвижная камера и достаточно крупные люди в кадре. Простое сопоставление
-центров хуже работает в толпе, при долгих перекрытиях и резком движении камеры.
-Пример с переходом показывает работу пайплайна; он не размечен как тестовый датасет.
-Точность подсчёта на нём пока не измерена. Оценки детекторов не являются
-калиброванными вероятностями и не сравниваются напрямую.
-
-Обработка ограничена 128 МиБ на файл в обработчике API, 16 Мп на входной кадр,
+Обработка ограничена 128 МиБ на файл, 16 Мп на входной кадр,
 3600 кадрами и двумя одновременными задачами на процесс. При достижении лимита кадров
-возвращается `truncated=true`. Это локальное демо: для внешнего доступа нужны
-аутентификация и ограничение тела запроса перед multipart-парсером.
+возвращается `truncated=true`.
 
-## Проверки и дальнейшая работа
+## Проверки
 
 ```bash
 cd frontend
@@ -141,32 +115,15 @@ uv run pytest -q
 Vitest и React Testing Library проверяют редактирование области, загрузку видео,
 запрос анализа, отображение результатов и обработку ошибок.
 Python-тесты проверяют геометрию области, входы и выходы, дрожание у границ, пропуски детекций, смену порядка людей,
-окклюзии, декодирование ONNX-выхода, реальные видеофайлы и API. CI дополнительно
-скачивает проверенные веса и запускает настоящее ONNX-инференсирование.
+реальные видеофайлы и API.
 Методика измерения и ограничения – [docs/methodology.md](docs/methodology.md).
-
-Следующие шаги: разметить пересечения для оценки ошибки, сравнить трекер с ByteTrack,
-добавить время наблюдения в области и оценку очередей. Отдельная задача – распознавание действий
-по нескольким кадрам, например ходьбы с телефоном. Подходящие источники и ограничения
-собраны в [docs/datasets.md](docs/datasets.md).
-
-Код – MIT. Веса, исходное демовидео и их лицензии – [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Дообучение детектора
 
+Дообучение на CrowdHuman – [блокнот](notebooks/YOLOX_m_CrowdHuman.ipynb). Команда ниже экспортирует исходную модель на CPU.
+
 ```bash
-uv run people-flow prepare-data
-uv run --extra training people-flow train --output artifacts/pedestrian --epochs 8
-uv run people-flow setup --detector ssdlite
+uv run --extra training --extra yolox python -m people_flow.yolox_training --source data/YOLOX --checkpoint data/yolox_m.pth --output artifacts/crowdhuman-mps-v1/baseline.onnx
 ```
 
-Для загрузки SSDLite из приватного релиза нужен GitHub CLI (`gh`) с доступом к репозиторию. В интерфейсе выберите «SSDLite (дообученный)». Для своих весов задайте `PEOPLE_FLOW_PEDESTRIAN_MODEL` или `--weights` в CLI.
-Обучение идёт на CPU: 72 изображения Penn для обучения, 24 для выбора эпохи, 74 Fudan для итоговой проверки.
-В `artifacts/pedestrian` сохраняются веса PyTorch/ONNX, история и сравнение. Результаты выполненного эксперимента – [reports/pedestrian/comparison.json](reports/pedestrian/comparison.json).
-Ошибка числа обнаружений на изображении снизилась с 0,649 до 0,514; AP50 вырос с 0,917 до 0,922, AP50:95 снизился с 0,696 до 0,692.
-Это небольшой набор изображений; точность входов и выходов на видео им не измеряется.
-
-YOLOX-m: [блокнот Colab](notebooks/YOLOX_m_Colab.ipynb), 20 эпох на бесплатной T4; лучшая – 12-я по validation AP50:95. Те же 72/24/74 изображения и порог 0,35: тестовый AP50:95 вырос с 0,865 до 0,900, MAE числа людей снизилась с 1,824 до 0,405 относительно исходного YOLOX-m. Получено 28 лишних рамок и 4 пропуска на 160 размеченных людей. Тест ранее использовался в отчёте SSDLite; эпохи и параметры YOLOX-m по нему не выбирались.
-Для загрузки весов из приватного релиза нужен `gh` с доступом к репозиторию: `uv run people-flow setup --detector yolox-m`. Свой путь – `PEOPLE_FLOW_YOLOX_M_MODEL` или `--weights`. На CPU модель медленнее; ошибка входов и выходов на видео отдельно не измерена.
-
-Сравнение трёх моделей в одинаковом локальном окружении – [reports/yolox-m/local-comparison.json](reports/yolox-m/local-comparison.json); отчёт дообучения – [reports/yolox-m/comparison.json](reports/yolox-m/comparison.json).
+`people-flow setup --detector yolox` и `people-flow setup --detector yolox-crowdhuman` скачивают готовые ONNX-веса из Releases; существующий корректный файл используется повторно. Готовые веса должны быть подготовлены до запуска сервера; во время анализа ничего не скачивается.

@@ -17,21 +17,6 @@ def main() -> None:
     setup = commands.add_parser("setup", help="Download and verify the selected detector weights")
     setup.add_argument("--weights", type=Path)
     setup.add_argument("--detector", choices=DETECTOR_NAMES, default="yolox")
-    prepare = commands.add_parser(
-        "prepare-data", help="Download pinned Penn-Fudan and prepare held-out splits"
-    )
-    prepare.add_argument("--data", type=Path, default=Path("data/pennfudan"))
-    prepare.add_argument(
-        "--archive", type=Path, help="Use an already downloaded, checksum-verified archive"
-    )
-    training = commands.add_parser(
-        "train", help="Fine-tune SSDLite heads; requires the training extra"
-    )
-    training.add_argument("--data", type=Path, default=Path("data/pennfudan"))
-    training.add_argument("--output", type=Path, default=Path("artifacts/pedestrian"))
-    training.add_argument("--epochs", type=int, default=8)
-    training.add_argument("--batch-size", type=int, default=4)
-    training.add_argument("--learning-rate", type=float, default=0.001)
     analyze = commands.add_parser("analyze", help="Track people and count line or area transitions")
     analyze.add_argument("video", type=Path)
     analyze.add_argument("--output", type=Path, default=Path("outputs/analysis"))
@@ -46,21 +31,6 @@ def main() -> None:
     try:
         if args.command == "setup":
             print(prepare_model(args.weights or model_path(args.detector), args.detector))
-            return
-        if args.command == "prepare-data":
-            from .training_data import prepare_dataset
-
-            print(prepare_dataset(args.data, args.archive))
-            return
-        if args.command == "train":
-            try:
-                from .training import train
-            except ImportError:
-                raise ValueError(
-                    "Install training dependencies: uv sync --extra training"
-                ) from None
-            report = train(args.data, args.output, args.epochs, args.batch_size, args.learning_rate)
-            print(json.dumps(report["test"], indent=2))
             return
         if not 0 < args.confidence < 1:
             raise ValueError("Confidence must be between zero and one")

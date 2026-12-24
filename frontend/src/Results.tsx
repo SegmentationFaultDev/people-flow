@@ -79,10 +79,6 @@ export function Downloads({ result }: { result: Analysis }): ReactElement {
           </a>
         ))}
       </div>
-      <p className="hint">
-        Первое появление внутри области не считается входом. Потеря ID или
-        исчезновение человека из кадра могут повлиять на счётчики.
-      </p>
     </div>
   );
 }

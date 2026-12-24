@@ -1,0 +1,284 @@
+{
+  "dataset": "CrowdHuman",
+  "training": {
+    "epochs": 3,
+    "batch_size": 4,
+    "learning_rate": 0.0005,
+    "accumulation": 2,
+    "seed": 42,
+    "device": "mps",
+    "precision": "float32",
+    "upstream_revision": "6ddff4824372906469a7fae2dc3206c7aa4bbaee",
+    "initial_checkpoint_sha256": "60076992b32da82951c90cfa7bd6ab70eba9eda243e08b940a396f60ac2d19b6",
+    "dataset_revision": "d97203da87e348ea69f7a7633a57c21a956120a6",
+    "checkpoint_interval_batches": 250,
+    "epoch_order": "torch.randperm with a separate CPU generator seeded 42 + epoch",
+    "best_epoch": 3
+  },
+  "source": "https://www.crowdhuman.org/download.html",
+  "file_checksums": {
+    "CrowdHuman_train01.zip": "7ba340163cff0f2446027af95dc96bcb9c66be18506eabb57822c400a7efd3b8",
+    "CrowdHuman_train02.zip": "d9ecfb43eaf8381ddd4d1ff4e9a0877b694dbfba7a7a33ed3966ee2c2a628663",
+    "CrowdHuman_train03.zip": "9cac171914c4f5c7371e3d42d20b50858caa1602811ae573aa35bbfe672dc29f",
+    "CrowdHuman_val.zip": "c0ab99bb80ac162cd3efdf94a1a6100c4f059a61d69596412c6b44ebc20d1363",
+    "annotation_train.odgt": "6bf241a79f19e30cf52681eab3392368bd5a534164be9272e7a808cb284d9f77",
+    "annotation_val.odgt": "be422c79a190ff7e30fe5cbd74cbf45a2dadda6c5af58c6ec11a038ba2993c04"
+  },
+  "split_sha256": "f4785f3fc7aa30c999d477d3191a947b28149993ed3c178f5f7412ac58ecf656",
+  "initial_checkpoint_sha256": "60076992b32da82951c90cfa7bd6ab70eba9eda243e08b940a396f60ac2d19b6",
+  "environment": {
+    "python": "3.12.16",
+    "platform": "macOS-26.7.1-arm64-arm-64bit",
+    "torch": "2.10.0",
+    "numpy": "2.2.6",
+    "opencv": "4.12.0",
+    "device": "Apple M3 Pro / MPS float32"
+  },
+  "validation": {
+    "baseline": {
+      "images": 300,
+      "people": 7427,
+      "ap50_95": 0.26025305888834227,
+      "ap50": 0.51564663087403,
+      "operating_points": [
+        {
+          "confidence": 0.1,
+          "precision": 0.6787022501308215,
+          "recall": 0.523899286387505,
+          "f1": 0.591337386018237,
+          "true_positives": 3891,
+          "false_positives": 1842,
+          "false_negatives": 3536,
+          "count_mae": 7.06
+        },
+        {
+          "confidence": 0.2,
+          "precision": 0.7410530645824763,
+          "recall": 0.48512185269960956,
+          "f1": 0.5863780616811783,
+          "true_positives": 3603,
+          "false_positives": 1259,
+          "false_negatives": 3824,
+          "count_mae": 8.976666666666667
+        },
+        {
+          "confidence": 0.35,
+          "precision": 0.7913758723828515,
+          "recall": 0.4274942776356537,
+          "f1": 0.5551184544103506,
+          "true_positives": 3175,
+          "false_positives": 837,
+          "false_negatives": 4252,
+          "count_mae": 11.496666666666666
+        },
+        {
+          "confidence": 0.5,
+          "precision": 0.830801310694072,
+          "recall": 0.37552174498451596,
+          "f1": 0.5172477744807121,
+          "true_positives": 2789,
+          "false_positives": 568,
+          "false_negatives": 4638,
+          "count_mae": 13.6
+        },
+        {
+          "confidence": 0.65,
+          "precision": 0.8768306421329328,
+          "recall": 0.31439342937929177,
+          "f1": 0.4628344895936571,
+          "true_positives": 2335,
+          "false_positives": 328,
+          "false_negatives": 5092,
+          "count_mae": 15.893333333333333
+        }
+      ],
+      "metric_definition": "COCO bbox AP, clipped full-body boxes; ignored regions use iscrowd/IoA matching; max 100 post-NMS boxes per image as in the app. Not official CrowdHuman AP/MR. Count MAE counts detections, not video crossings."
+    },
+    "selected": {
+      "images": 300,
+      "people": 7427,
+      "ap50_95": 0.4892674348870924,
+      "ap50": 0.7863306967707188,
+      "operating_points": [
+        {
+          "confidence": 0.1,
+          "precision": 0.8228538616135516,
+          "recall": 0.7717786454826983,
+          "f1": 0.7964982977836449,
+          "true_positives": 5732,
+          "false_positives": 1234,
+          "false_negatives": 1695,
+          "count_mae": 4.876666666666667
+        },
+        {
+          "confidence": 0.2,
+          "precision": 0.874240299205236,
+          "recall": 0.7553520937121314,
+          "f1": 0.8104594047963016,
+          "true_positives": 5610,
+          "false_positives": 807,
+          "false_negatives": 1817,
+          "count_mae": 4.7
+        },
+        {
+          "confidence": 0.35,
+          "precision": 0.9176947777589995,
+          "recall": 0.7311161976571967,
+          "f1": 0.8138489208633093,
+          "true_positives": 5430,
+          "false_positives": 487,
+          "false_negatives": 1997,
+          "count_mae": 5.586666666666667
+        },
+        {
+          "confidence": 0.5,
+          "precision": 0.9519618628529519,
+          "recall": 0.6990709573178941,
+          "f1": 0.8061485909479077,
+          "true_positives": 5192,
+          "false_positives": 262,
+          "false_negatives": 2235,
+          "count_mae": 6.796666666666667
+        },
+        {
+          "confidence": 0.65,
+          "precision": 0.9771918811466834,
+          "recall": 0.6287868587585835,
+          "f1": 0.7651974438800591,
+          "true_positives": 4670,
+          "false_positives": 109,
+          "false_negatives": 2757,
+          "count_mae": 8.906666666666666
+        }
+      ],
+      "metric_definition": "COCO bbox AP, clipped full-body boxes; ignored regions use iscrowd/IoA matching; max 100 post-NMS boxes per image as in the app. Not official CrowdHuman AP/MR. Count MAE counts detections, not video crossings."
+    }
+  },
+  "heldout_test": {
+    "baseline": {
+      "images": 500,
+      "people": 10720,
+      "ap50_95": 0.2708593786043811,
+      "ap50": 0.5348443453069905,
+      "operating_points": [
+        {
+          "confidence": 0.1,
+          "precision": 0.6954937446860197,
+          "recall": 0.5341417910447761,
+          "f1": 0.6042315200759774,
+          "true_positives": 5726,
+          "false_positives": 2507,
+          "false_negatives": 4994,
+          "count_mae": 6.154
+        },
+        {
+          "confidence": 0.2,
+          "precision": 0.7493249964473497,
+          "recall": 0.49188432835820894,
+          "f1": 0.5939066283719097,
+          "true_positives": 5273,
+          "false_positives": 1764,
+          "false_negatives": 5447,
+          "count_mae": 7.762
+        },
+        {
+          "confidence": 0.35,
+          "precision": 0.7988274706867672,
+          "recall": 0.4448694029850746,
+          "f1": 0.571479928100659,
+          "true_positives": 4769,
+          "false_positives": 1201,
+          "false_negatives": 5951,
+          "count_mae": 9.62
+        },
+        {
+          "confidence": 0.5,
+          "precision": 0.8340483619344774,
+          "recall": 0.39897388059701494,
+          "f1": 0.5397526501766785,
+          "true_positives": 4277,
+          "false_positives": 851,
+          "false_negatives": 6443,
+          "count_mae": 11.224
+        },
+        {
+          "confidence": 0.65,
+          "precision": 0.8789461191549964,
+          "recall": 0.34542910447761194,
+          "f1": 0.4959485702805866,
+          "true_positives": 3703,
+          "false_positives": 510,
+          "false_negatives": 7017,
+          "count_mae": 13.022
+        }
+      ],
+      "metric_definition": "COCO bbox AP, clipped full-body boxes; ignored regions use iscrowd/IoA matching; max 100 post-NMS boxes per image as in the app. Not official CrowdHuman AP/MR. Count MAE counts detections, not video crossings."
+    },
+    "selected": {
+      "images": 500,
+      "people": 10720,
+      "ap50_95": 0.5004969826547291,
+      "ap50": 0.80070346520434,
+      "operating_points": [
+        {
+          "confidence": 0.1,
+          "precision": 0.7896159582401193,
+          "recall": 0.790205223880597,
+          "f1": 0.7899104811637448,
+          "true_positives": 8471,
+          "false_positives": 2257,
+          "false_negatives": 2249,
+          "count_mae": 3.828
+        },
+        {
+          "confidence": 0.2,
+          "precision": 0.8452307692307692,
+          "recall": 0.76875,
+          "f1": 0.8051783097215438,
+          "true_positives": 8241,
+          "false_positives": 1509,
+          "false_negatives": 2479,
+          "count_mae": 3.552
+        },
+        {
+          "confidence": 0.35,
+          "precision": 0.8994769160791448,
+          "recall": 0.7378731343283582,
+          "f1": 0.8107000102490519,
+          "true_positives": 7910,
+          "false_positives": 884,
+          "false_negatives": 2810,
+          "count_mae": 4.38
+        },
+        {
+          "confidence": 0.5,
+          "precision": 0.9452158545821763,
+          "recall": 0.6985074626865672,
+          "f1": 0.8033472803347281,
+          "true_positives": 7488,
+          "false_positives": 434,
+          "false_negatives": 3232,
+          "count_mae": 5.716
+        },
+        {
+          "confidence": 0.65,
+          "precision": 0.9771622218947988,
+          "recall": 0.6186567164179104,
+          "f1": 0.7576398012223682,
+          "true_positives": 6632,
+          "false_positives": 155,
+          "false_negatives": 4088,
+          "count_mae": 7.878
+        }
+      ],
+      "metric_definition": "COCO bbox AP, clipped full-body boxes; ignored regions use iscrowd/IoA matching; max 100 post-NMS boxes per image as in the app. Not official CrowdHuman AP/MR. Count MAE counts detections, not video crossings."
+    }
+  },
+  "onnx_sha256": "3840e8ae93ac312e42486c0c445594160060e1e6fc8f07126a570704b31a575a",
+  "export_parity_max_abs_difference": 4.2319297790527344e-05,
+  "limitations": [
+    "COCO bbox AP with clipped full-body boxes and ignored-region IoA matching, not official CrowdHuman AP/MR.",
+    "Image metrics do not establish video tracking or crossing accuracy.",
+    "Non-commercial research/educational dataset; images are not redistributed."
+  ]
+}
