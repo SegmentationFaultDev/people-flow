@@ -345,6 +345,7 @@ dependencies = [
 [package.optional-dependencies]
 training = [
     { name = "onnx" },
+    { name = "pycocotools" },
     { name = "torch", version = "2.10.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
     { name = "torch", version = "2.10.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
     { name = "torchvision", version = "0.25.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
@@ -374,6 +375,7 @@ requires-dist = [
     { name = "onnx", marker = "extra == 'training'", specifier = "==1.20.1" },
     { name = "opencv-python-headless", specifier = "==4.12.0.88" },
     { name = "psutil", marker = "extra == 'yolox'", specifier = "==7.0.0" },
+    { name = "pycocotools", marker = "extra == 'training'", specifier = "==2.0.10" },
     { name = "pycocotools", marker = "extra == 'yolox'", specifier = "==2.0.10" },
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "python-multipart", specifier = "==0.0.20" },
