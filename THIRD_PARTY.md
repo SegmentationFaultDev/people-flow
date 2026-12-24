@@ -10,5 +10,4 @@
 
 ## CrowdHuman
 
-YOLOX-m дополнительно обучен на [CrowdHuman](https://www.crowdhuman.org/): Shao et al., «CrowdHuman: A Benchmark for Detecting Human in a Crowd». Датасет ограничен некоммерческими исследованиями и образовательным использованием; [исходные условия загрузки](https://www.crowdhuman.org/download.html) требуют отдельного принятия. Загрузчик использует зеркало `sshao0516/CrowdHuman` с закреплённой ревизией и проверкой контрольных сумм.
-Экспериментальные веса и checkpoint сохранены локально в `artifacts/crowdhuman-mps-v1` для учебного использования. Параметры, происхождение и результаты сохранены в `reports/crowdhuman/`.
+YOLOX-m дополнительно обучен на [CrowdHuman](https://www.crowdhuman.org/): Shao et al., «CrowdHuman: A Benchmark for Detecting Human in a Crowd». Датасет ограничен некоммерческими исследованиями и образовательным использованием. Параметры, происхождение и результаты сохранены в `reports/crowdhuman/`.
