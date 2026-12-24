@@ -20,7 +20,12 @@ PEDESTRIAN_URL = "https://github.com/SegmentationFaultDev/people-flow/releases/d
 PEDESTRIAN_SHA256 = "8f95c8258dd93f4a78774f1d4b58dde58f37332eb40446621f4a2f2e75aa7c4f"
 
 
+YOLOX_M_SHA256 = "b5110f371c5614e822cf9cc8b3ec02d802ecd8547e921c50c5301f75d5679104"
+
+
 def model_path(detector: str = "yolox") -> Path:
+    if detector == "yolox-m":
+        return Path(os.environ.get("PEOPLE_FLOW_YOLOX_M_MODEL", "models/yolox-m.onnx"))
     if detector == "ssdlite":
         return Path(os.environ.get("PEOPLE_FLOW_PEDESTRIAN_MODEL", "models/pedestrian.onnx"))
     return Path(os.environ.get("PEOPLE_FLOW_MODEL", "models/yolox.onnx"))
@@ -35,11 +40,14 @@ def sha256(path: Path) -> str:
 
 
 def prepare_model(destination: Path, detector: str = "yolox") -> Path:
-    if detector not in {"yolox", "ssdlite"}:
+    if detector == "yolox":
+        checksum = MODEL_SHA256
+    elif detector == "ssdlite":
+        checksum = PEDESTRIAN_SHA256
+    elif detector == "yolox-m":
+        checksum = YOLOX_M_SHA256
+    else:
         raise ValueError("No downloadable weights for this detector")
-    url, checksum = (
-        (PEDESTRIAN_URL, PEDESTRIAN_SHA256) if detector == "ssdlite" else (MODEL_URL, MODEL_SHA256)
-    )
     if destination.exists():
         if sha256(destination) != checksum:
             raise ValueError("An existing model has a different checksum; use another output path")
@@ -49,18 +57,23 @@ def prepare_model(destination: Path, detector: str = "yolox") -> Path:
     try:
         with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as temporary:
             temporary_path = Path(temporary.name)
-            if detector == "ssdlite":
+            if detector in {"ssdlite", "yolox-m"}:
+                release, filename = (
+                    ("yolox-m-v1", "yolox-m.onnx")
+                    if detector == "yolox-m"
+                    else ("pedestrian-v1", "pedestrian.onnx")
+                )
                 try:
                     subprocess.run(
                         [
                             "gh",
                             "release",
                             "download",
-                            "pedestrian-v1",
+                            release,
                             "--repo",
                             "SegmentationFaultDev/people-flow",
                             "--pattern",
-                            "pedestrian.onnx",
+                            filename,
                             "--output",
                             str(temporary_path),
                             "--clobber",
@@ -77,7 +90,9 @@ def prepare_model(destination: Path, detector: str = "yolox") -> Path:
                 if temporary_path.stat().st_size > 100 * 1024 * 1024:
                     raise ValueError("The model download exceeds 100 MiB")
             else:
-                request = urllib.request.Request(url, headers={"User-Agent": "people-flow/0.2"})
+                request = urllib.request.Request(
+                    MODEL_URL, headers={"User-Agent": "people-flow/0.2"}
+                )
                 with urllib.request.urlopen(request, timeout=60) as response:
                     size = 0
                     while chunk := response.read(1024 * 1024):

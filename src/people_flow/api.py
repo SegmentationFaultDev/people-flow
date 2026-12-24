@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from . import __version__
 from .api_models import AnalysisResponse
 from .assets import model_path
-from .detection import make_detector
+from .detection import DETECTOR_NAMES, make_detector
 from .pipeline import VideoConfig, process_video
 
 BASE_PATH = "/video-analysis"
@@ -98,7 +98,8 @@ def health():
         "status": "ok",
         "yolox_ready": model_path().is_file(),
         "ssdlite_ready": model_path("ssdlite").is_file(),
-        "detectors": ["yolox", "ssdlite"],
+        "yolox_m_ready": model_path("yolox-m").is_file(),
+        "detectors": list(DETECTOR_NAMES),
     }
 
 
@@ -120,7 +121,7 @@ def analyze(
     max_frames: int = Form(900),
     region: str | None = Form(None),
 ):
-    if detector not in {"yolox", "ssdlite"}:
+    if detector not in DETECTOR_NAMES:
         raise HTTPException(400, "Unknown detector")
     if not 0 < confidence < 1:
         raise HTTPException(400, "Confidence must be between zero and one")
@@ -162,9 +163,7 @@ def analyze(
             "files": {name: f"{BASE_PATH}/results/{key}/{name}" for name in RESULT_FILES},
         }
     except FileNotFoundError:
-        command = (
-            "people-flow setup --detector ssdlite" if detector == "ssdlite" else "people-flow setup"
-        )
+        command = f"people-flow setup --detector {detector}"
         raise HTTPException(503, f"Run {command} to download the selected model") from None
     except (ValueError, RuntimeError, cv2.error, OSError) as error:
         raise HTTPException(422, str(error)) from None

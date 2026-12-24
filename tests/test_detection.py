@@ -89,3 +89,12 @@ def test_ssdlite_decoding_nms_clipping_and_bad_output(tmp_path, monkeypatch):
     assert detector.decode(np.zeros_like(raw), 640, 160) == []
     with pytest.raises(ValueError, match="Unexpected SSDLite"):
         detector.decode(np.zeros((1, 5)), 640, 160)
+
+
+@pytest.mark.parametrize("name", ["yolox", "yolox-m"])
+def test_yolox_variants_preserve_reported_name(detector, tmp_path, name):
+    from people_flow.detection import make_detector
+
+    selected = make_detector(name, tmp_path / "model.onnx")
+    assert isinstance(selected, YOLOXDetector)
+    assert selected.name == name

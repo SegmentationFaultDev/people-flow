@@ -59,11 +59,20 @@ def test_cli_detector_selection_and_existing_output(video, tmp_path, monkeypatch
     assert "empty output directory" in capsys.readouterr().err
 
 
-def test_private_pedestrian_download_and_checksum(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "detector, release, filename, checksum_name",
+    [
+        ("ssdlite", "pedestrian-v1", "pedestrian.onnx", "PEDESTRIAN_SHA256"),
+        ("yolox-m", "yolox-m-v1", "yolox-m.onnx", "YOLOX_M_SHA256"),
+    ],
+)
+def test_private_model_download_and_checksum(
+    tmp_path, monkeypatch, detector, release, filename, checksum_name
+):
     from pathlib import Path
 
     content = b"exported pedestrian weights"
-    monkeypatch.setattr(assets, "PEDESTRIAN_SHA256", hashlib.sha256(content).hexdigest())
+    monkeypatch.setattr(assets, checksum_name, hashlib.sha256(content).hexdigest())
     calls = []
 
     def download(arguments, **kwargs):
@@ -71,11 +80,12 @@ def test_private_pedestrian_download_and_checksum(tmp_path, monkeypatch):
         Path(arguments[arguments.index("--output") + 1]).write_bytes(content)
 
     monkeypatch.setattr(assets.subprocess, "run", download)
-    destination = tmp_path / "pedestrian.onnx"
-    assert assets.prepare_model(destination, "ssdlite") == destination
+    destination = tmp_path / filename
+    assert assets.prepare_model(destination, detector) == destination
     assert destination.read_bytes() == content
-    assert calls[0][:4] == ["gh", "release", "download", "pedestrian-v1"]
-    assert assets.model_path("ssdlite").name == "pedestrian.onnx"
+    assert calls[0][:4] == ["gh", "release", "download", release]
+    assert calls[0][calls[0].index("--pattern") + 1] == filename
+    assert assets.model_path(detector).name == filename
 
 
 def test_private_download_failure_leaves_no_partial_file(tmp_path, monkeypatch):

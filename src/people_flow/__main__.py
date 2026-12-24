@@ -7,16 +7,16 @@ from pathlib import Path
 import cv2
 
 from .assets import model_path, prepare_model
-from .detection import make_detector
+from .detection import DETECTOR_NAMES, make_detector
 from .pipeline import VideoConfig, process_video
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="people-flow")
     commands = parser.add_subparsers(dest="command", required=True)
-    setup = commands.add_parser("setup", help="Download and verify the Apache-2.0 YOLOX weights")
+    setup = commands.add_parser("setup", help="Download and verify the selected detector weights")
     setup.add_argument("--weights", type=Path)
-    setup.add_argument("--detector", choices=("yolox", "ssdlite"), default="yolox")
+    setup.add_argument("--detector", choices=DETECTOR_NAMES, default="yolox")
     prepare = commands.add_parser(
         "prepare-data", help="Download pinned Penn-Fudan and prepare held-out splits"
     )
@@ -35,7 +35,7 @@ def main() -> None:
     analyze = commands.add_parser("analyze", help="Track people and count line or area transitions")
     analyze.add_argument("video", type=Path)
     analyze.add_argument("--output", type=Path, default=Path("outputs/analysis"))
-    analyze.add_argument("--detector", choices=("yolox", "ssdlite"), default="yolox")
+    analyze.add_argument("--detector", choices=DETECTOR_NAMES, default="yolox")
     analyze.add_argument("--weights", type=Path)
     analyze.add_argument("--line-y", type=float, default=0.72)
     analyze.add_argument("--region", type=Path, help="JSON file with normalized polygon vertices")

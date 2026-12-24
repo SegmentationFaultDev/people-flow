@@ -1,10 +1,11 @@
 import type { Point } from './geometry';
 
-export type Detector = 'yolox' | 'ssdlite';
+export type Detector = 'yolox' | 'yolox-m' | 'ssdlite';
 
 export interface Health {
   yolox_ready: boolean;
   ssdlite_ready?: boolean;
+  yolox_m_ready?: boolean;
 }
 
 export interface Analysis {

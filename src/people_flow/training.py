@@ -21,7 +21,7 @@ from torchvision.models.detection import (
 from torchvision.models.detection.image_list import ImageList
 
 from .assets import sha256
-from .detection import SSDLiteDetector
+from .detection import make_detector
 from .evaluation import box_metrics
 from .training_data import DATASET_SHA256, Sample, load_splits, read_sample
 
@@ -96,8 +96,10 @@ def export_model(model, destination: Path) -> None:
     onnx.save(graph, str(destination))
 
 
-def evaluate_model(weights: Path, samples: list[Sample]) -> tuple[dict, list[dict]]:
-    detector = SSDLiteDetector(weights, threshold=0.001)
+def evaluate_model(
+    weights: Path, samples: list[Sample], detector_name: str = "ssdlite"
+) -> tuple[dict, list[dict]]:
+    detector = make_detector(detector_name, weights, threshold=0.001)
     predictions, targets, rows = [], [], []
     for sample in samples:
         image, boxes = read_sample(sample)
@@ -128,7 +130,7 @@ def evaluate_model(weights: Path, samples: list[Sample]) -> tuple[dict, list[dic
         else {},
         "observations": len(observations),
         "warmup_images": min(5, len(rows)),
-        "scope": "SSDLiteDetector.detect, including preprocessing, CPU OpenCV inference, decode and NMS; excludes image loading",
+        "scope": f"{detector_name} detect, including preprocessing, CPU OpenCV inference, decode and NMS; excludes image loading",
         "method": "numpy.percentile, linear interpolation, individual images",
         "tail_limit": len(observations) < 1000,
     }

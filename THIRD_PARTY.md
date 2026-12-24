@@ -46,3 +46,7 @@ Inter – Rasmus Andersson и авторы проекта Inter, лицензи�
 SSDLite320 MobileNetV3 Large и исходные COCO-веса – [TorchVision](https://github.com/pytorch/vision), BSD-3-Clause; текст лицензии: https://github.com/pytorch/vision/blob/v0.25.0/LICENSE.
 Дообучение использует [Penn-Fudan](https://www.cis.upenn.edu/~jshi/ped_html/), Wang et al., «Object Detection Combining Recognition and Segmentation». Датасет загружается отдельно и не включён в репозиторий.
 ONNX-веса и checkpoint дообучения опубликованы отдельно в приватном релизе `pedestrian-v1`.
+
+## YOLOX-m
+
+Исходный код и COCO-веса – [Megvii YOLOX](https://github.com/Megvii-BaseDetection/YOLOX), Apache-2.0; [лицензия](https://github.com/Megvii-BaseDetection/YOLOX/blob/6ddff4824372906469a7fae2dc3206c7aa4bbaee/LICENSE). В проекте выполнено дообучение на Penn-Fudan; источник данных и условия использования указаны выше. Ревизия, контрольные суммы и параметры экспорта закреплены в `src/people_flow/yolox_training.py` и отчёте эксперимента.

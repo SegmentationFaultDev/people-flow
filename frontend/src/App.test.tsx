@@ -36,7 +36,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 beforeEach(() => {
   fetchMock = vi.fn<typeof fetch>(async (url) => {
     if (url === '/video-analysis/health')
-      return jsonResponse({ yolox_ready: true });
+      return jsonResponse({ yolox_ready: true, yolox_m_ready: true });
     if (url === '/video-analysis/analyze') return jsonResponse(report);
     throw new Error(`Unexpected request: ${url}`);
   });
@@ -86,7 +86,7 @@ describe('People Flow interface', () => {
     expect(url).toBe('/video-analysis/analyze');
     expect(options?.method).toBe('POST');
     const data = options?.body as FormData;
-    expect(data.get('detector')).toBe('yolox');
+    expect(data.get('detector')).toBe('yolox-m');
     expect(data.get('confidence')).toBe('0.35');
     expect(JSON.parse(String(data.get('region')))).toEqual(defaultRegion());
     expect(data.get('file')).toBeInstanceOf(Blob);
@@ -246,7 +246,11 @@ describe('People Flow interface', () => {
 
   it('switches to SSDLite, clears the previous result and submits the selected detector', async () => {
     fetchMock.mockResolvedValueOnce(
-      jsonResponse({ yolox_ready: true, ssdlite_ready: true }),
+      jsonResponse({
+        yolox_ready: true,
+        yolox_m_ready: true,
+        ssdlite_ready: true,
+      }),
     );
     const { container } = render(<App />);
     await uploadVideo();
@@ -257,7 +261,7 @@ describe('People Flow interface', () => {
     const selector = screen.getByRole<HTMLSelectElement>('combobox', {
       name: 'Метод обнаружения',
     });
-    expect(selector.value).toBe('yolox');
+    expect(selector.value).toBe('yolox-m');
     await userEvent.selectOptions(selector, 'ssdlite');
     expect(selector.value).toBe('ssdlite');
     expect(screen.queryByRole('link', { name: 'Отчёт JSON' })).toBeNull();
@@ -278,14 +282,14 @@ describe('People Flow interface', () => {
     expect((calls[1][1]?.body as FormData).get('detector')).toBe('ssdlite');
   });
 
-  it('allows SSDLite analysis when YOLOX weights are missing and restores its warning on switching back', async () => {
+  it('allows SSDLite analysis when YOLOX-m weights are missing and restores its warning on switching back', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ yolox_ready: false, ssdlite_ready: true }),
     );
     render(<App />);
     await screen.findByText('Модель не загружена');
     expect(
-      screen.getByText(/Для YOLOX-s сначала установите модель/),
+      screen.getByText(/Для YOLOX-m сначала установите модель/),
     ).toBeTruthy();
     const selector = screen.getByRole('combobox', {
       name: 'Метод обнаружения',
@@ -293,7 +297,7 @@ describe('People Flow interface', () => {
     await userEvent.selectOptions(selector, 'ssdlite');
     await screen.findByText('Готов к анализу');
     expect(
-      screen.queryByText(/Для YOLOX-s сначала установите модель/),
+      screen.queryByText(/Для YOLOX-m сначала установите модель/),
     ).toBeNull();
     await uploadVideo();
     await userEvent.click(
@@ -303,11 +307,11 @@ describe('People Flow interface', () => {
     expect((analyzeCalls()[0][1]?.body as FormData).get('detector')).toBe(
       'ssdlite',
     );
-    await userEvent.selectOptions(selector, 'yolox');
+    await userEvent.selectOptions(selector, 'yolox-m');
     await screen.findByText('Модель не загружена');
     expect(screen.queryByRole('link', { name: 'Отчёт JSON' })).toBeNull();
     expect(
-      screen.getByText(/Для YOLOX-s сначала установите модель/),
+      screen.getByText(/Для YOLOX-m сначала установите модель/),
     ).toBeTruthy();
   });
   it('shows the installation command for missing fine-tuned weights', async () => {

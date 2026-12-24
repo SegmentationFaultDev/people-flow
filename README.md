@@ -9,7 +9,7 @@
 
 ## Что сделано
 
-- Два нейросетевых детектора: предобученный YOLOX-s и дообученный SSDLite в ONNX.
+- Три нейросетевых детектора: предобученный YOLOX-s, дообученные YOLOX-m и SSDLite в ONNX.
 - Запуск нейросети на CPU через OpenCV DNN, без PyTorch на сервере.
 - Сопоставление детекций алгоритмом Hungarian с прогнозом положения по скорости.
 - Редактор многоугольной области, включая вогнутую: рисование, перетаскивание и удаление вершин.
@@ -18,7 +18,7 @@
 - CLI, FastAPI и браузерный интерфейс на React + TypeScript с загрузкой своего видео.
 - Ограничения размера загрузки, числа кадров и параллельных обработок; Docker и CI.
 
-YOLOX-s используется без дообучения. Для SSDLite дообучены головы классификации и регрессии рамок на Penn-Fudan. Для этого проекта я реализовал обработку видео,
+YOLOX-s используется без дообучения. YOLOX-m дообучен целиком на GPU T4 в Colab. Для SSDLite дообучены головы классификации и регрессии рамок на Penn-Fudan. Для этого проекта я реализовал обработку видео,
 трекинг, правила подсчёта, отчёты и сервисную обвязку.
 Идея проекта – [people counter от PyImageSearch](https://pyimagesearch.com/2018/08/13/opencv-people-counter/).
 Вместо связки Caffe/dlib из статьи здесь ONNX и OpenCV DNN; код статьи не копировался.
@@ -35,7 +35,7 @@ npm ci
 npm run build
 cd ..
 uv sync --locked
-uv run people-flow setup
+uv run people-flow setup --detector yolox-m
 uv run uvicorn people_flow.api:app --host 127.0.0.1 --port 8000
 ```
 
@@ -43,12 +43,12 @@ uv run uvicorn people_flow.api:app --host 127.0.0.1 --port 8000
 Кнопка «Нарисовать» начинает новый контур. Отметьте 3–32 вершины на видео и нажмите «Готово».
 Вершины можно перетаскивать или перемещать стрелками; Delete удаляет вершину.
 «Прямоугольник» восстанавливает готовую область. После изменения области нужен новый анализ.
-`setup` скачивает 35,9 МБ весов в `models/yolox.onnx` и проверяет SHA-256.
-В веб-интерфейсе можно выбрать YOLOX-s или дообученный SSDLite.
+`setup --detector yolox-m` скачивает 101,3 МБ весов в `models/yolox-m.onnx` и проверяет SHA-256.
+В веб-интерфейсе по умолчанию выбран YOLOX-m; доступны также YOLOX-s и SSDLite.
 Во время анализа обращений к внешним API нет.
 
 ```bash
-uv run people-flow analyze src/people_flow/web/demo.webm --region docs/region.json --output outputs/demo
+uv run people-flow analyze src/people_flow/web/demo.webm --detector yolox-m --region docs/region.json --output outputs/demo
 uv run people-flow setup --detector ssdlite
 uv run people-flow analyze video.mp4 --detector ssdlite --line-y 0.6 --max-frames 1200 --output outputs/ssdlite
 ```
@@ -58,7 +58,7 @@ uv run people-flow analyze video.mp4 --detector ssdlite --line-y 0.6 --max-frame
 Без `--region` CLI сохраняет прежний режим линии.
 
 Результаты: `annotated.webm`, `report.json`, `events.csv`, `latency.csv`.
-Папка CLI должна быть пустой. Путь к весам можно задать через `--weights` или `PEOPLE_FLOW_MODEL`.
+Папка CLI должна быть пустой. Путь к весам можно задать через `--weights`; для сервера – `PEOPLE_FLOW_YOLOX_M_MODEL`, `PEOPLE_FLOW_MODEL` или `PEOPLE_FLOW_PEDESTRIAN_MODEL` в зависимости от детектора.
 
 ## Разработка интерфейса
 
@@ -84,7 +84,7 @@ Vite выводит адрес сервера; открой путь `/video-ana
 ## Docker
 
 ```bash
-uv run people-flow setup
+uv run people-flow setup --detector yolox-m
 docker build -t people-flow .
 docker run --rm -p 127.0.0.1:8000:8000 -v "$(pwd)/models:/app/models:ro" people-flow
 ```
@@ -96,7 +96,7 @@ docker run --rm -p 127.0.0.1:8000:8000 -v "$(pwd)/models:/app/models:ro" people-
 ## API
 
 ```bash
-curl -F file=@video.mp4 -F detector=yolox -F 'region=[[0.15,0.35],[0.85,0.35],[0.85,0.9],[0.15,0.9]]' -F confidence=0.35 \
+curl -F file=@video.mp4 -F detector=yolox-m -F 'region=[[0.15,0.35],[0.85,0.35],[0.85,0.9],[0.15,0.9]]' -F confidence=0.35 \
   -F max_frames=900 http://127.0.0.1:8000/video-analysis/analyze
 ```
 
@@ -117,7 +117,7 @@ curl -F file=@video.mp4 -F detector=yolox -F 'region=[[0.15,0.35],[0.85,0.35],[0
 Рекомендуется неподвижная камера и достаточно крупные люди в кадре. Простое сопоставление
 центров хуже работает в толпе, при долгих перекрытиях и резком движении камеры.
 Пример с переходом показывает работу пайплайна; он не размечен как тестовый датасет.
-Точность подсчёта на нём пока не измерена. Оценки SSDLite и YOLOX-s не являются
+Точность подсчёта на нём пока не измерена. Оценки детекторов не являются
 калиброванными вероятностями и не сравниваются напрямую.
 
 Обработка ограничена 128 МиБ на файл в обработчике API, 16 Мп на входной кадр,
@@ -165,3 +165,8 @@ uv run people-flow setup --detector ssdlite
 В `artifacts/pedestrian` сохраняются веса PyTorch/ONNX, история и сравнение. Результаты выполненного эксперимента – [reports/pedestrian/comparison.json](reports/pedestrian/comparison.json).
 Ошибка числа обнаружений на изображении снизилась с 0,649 до 0,514; AP50 вырос с 0,917 до 0,922, AP50:95 снизился с 0,696 до 0,692.
 Это небольшой набор изображений; точность входов и выходов на видео им не измеряется.
+
+YOLOX-m: [блокнот Colab](notebooks/YOLOX_m_Colab.ipynb), 20 эпох на бесплатной T4; лучшая – 12-я по validation AP50:95. Те же 72/24/74 изображения и порог 0,35: тестовый AP50:95 вырос с 0,865 до 0,900, MAE числа людей снизилась с 1,824 до 0,405 относительно исходного YOLOX-m. Получено 28 лишних рамок и 4 пропуска на 160 размеченных людей. Тест ранее использовался в отчёте SSDLite; эпохи и параметры YOLOX-m по нему не выбирались.
+Для загрузки весов из приватного релиза нужен `gh` с доступом к репозиторию: `uv run people-flow setup --detector yolox-m`. Свой путь – `PEOPLE_FLOW_YOLOX_M_MODEL` или `--weights`. На CPU модель медленнее; ошибка входов и выходов на видео отдельно не измерена.
+
+Сравнение трёх моделей в одинаковом локальном окружении – [reports/yolox-m/local-comparison.json](reports/yolox-m/local-comparison.json); отчёт дообучения – [reports/yolox-m/comparison.json](reports/yolox-m/comparison.json).

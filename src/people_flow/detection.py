@@ -1,4 +1,4 @@
-"""CPU ONNX pedestrian detection with YOLOX-s and fine-tuned SSDLite."""
+"""CPU ONNX pedestrian detection with YOLOX and fine-tuned SSDLite."""
 
 from pathlib import Path
 from typing import Protocol
@@ -7,6 +7,8 @@ import cv2
 import numpy as np
 
 from .tracking import Detection
+
+DETECTOR_NAMES = ("yolox", "yolox-m", "ssdlite")
 
 
 class Detector(Protocol):
@@ -35,20 +37,25 @@ class YOLOXDetector:
         self.grids = np.concatenate(grids).astype(np.float32)
         self.strides = np.concatenate(strides)
 
-    def detect(self, frame: np.ndarray) -> list[Detection]:
+    @classmethod
+    def prepare_frame(cls, frame: np.ndarray) -> tuple[np.ndarray, int, int, float]:
         height, width = frame.shape[:2]
-        scale = min(self.size / width, self.size / height)
+        scale = min(cls.size / width, cls.size / height)
         resized = cv2.resize(frame, (round(width * scale), round(height * scale)))
-        padded = np.full((self.size, self.size, 3), 114, dtype=np.uint8)
+        padded = np.full((cls.size, cls.size, 3), 114, dtype=np.uint8)
         padded[: resized.shape[0], : resized.shape[1]] = resized
         blob = cv2.dnn.blobFromImage(padded, swapRB=True)
+        return blob, width, height, scale
+
+    def detect(self, frame: np.ndarray) -> list[Detection]:
+        blob, width, height, scale = self.prepare_frame(frame)
         self.net.setInput(blob)
         raw = self.net.forward()[0]
         return self.decode(raw, width, height, scale)
 
     def decode(self, raw: np.ndarray, width: int, height: int, scale: float) -> list[Detection]:
         if raw.shape != (len(self.grids), 85):
-            raise ValueError("Unexpected YOLOX output; use the documented OpenCV Zoo weights")
+            raise ValueError("Unexpected YOLOX output; use the documented People Flow weights")
         scores = raw[:, 4] * raw[:, 5]
         selected = np.flatnonzero((scores >= self.threshold) & (np.argmax(raw[:, 5:], axis=1) == 0))
         if not len(selected):
@@ -117,8 +124,10 @@ class SSDLiteDetector:
 
 
 def make_detector(name: str, weights: Path, threshold: float = 0.35) -> Detector:
-    if name == "yolox":
-        return YOLOXDetector(weights, threshold)
+    if name in {"yolox", "yolox-m"}:
+        detector = YOLOXDetector(weights, threshold)
+        detector.name = name
+        return detector
     if name == "ssdlite":
         return SSDLiteDetector(weights, threshold)
     raise ValueError("Unknown detector")

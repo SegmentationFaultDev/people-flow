@@ -4,8 +4,16 @@ import { formatNumber } from './api';
 import type { Detector } from './api';
 import { Icon } from './Icon';
 
+const DETECTOR_LABELS: Record<Detector, string> = {
+  yolox: 'YOLOX-s',
+  'yolox-m': 'YOLOX-m',
+  ssdlite: 'SSDLite',
+};
+
 const DETECTOR_HINTS: Record<Detector, string> = {
-  yolox: 'Нейросетевой детектор людей.',
+  yolox: 'Предобученная нейросеть YOLOX-s.',
+  'yolox-m':
+    'Более крупная нейросеть, дообученная на уличных пешеходах Penn-Fudan. На CPU работает медленнее.',
   ssdlite: 'Лёгкая нейросеть, дообученная на уличных пешеходах Penn-Fudan.',
 };
 
@@ -156,6 +164,7 @@ export function Settings(props: SettingsProps): ReactElement {
               props.onDetector(event.currentTarget.value as Detector)
             }
           >
+            <option value="yolox-m">YOLOX-m (дообученный)</option>
             <option value="yolox">YOLOX-s (нейросеть)</option>
             <option value="ssdlite">SSDLite (дообученный)</option>
           </select>
@@ -188,9 +197,7 @@ export function Settings(props: SettingsProps): ReactElement {
         </div>
         {props.modelMissing && (
           <p className="notice notice-warning">
-            {props.detector === 'ssdlite'
-              ? 'Для SSDLite сначала установите модель командой: uv run people-flow setup --detector ssdlite.'
-              : 'Для YOLOX-s сначала установите модель командой: uv run people-flow setup.'}
+            {`Для ${DETECTOR_LABELS[props.detector]} сначала установите модель командой: uv run people-flow setup --detector ${props.detector}.`}
           </p>
         )}
       </div>

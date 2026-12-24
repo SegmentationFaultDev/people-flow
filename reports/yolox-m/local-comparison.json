@@ -1,0 +1,118 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "macOS-26.7.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "opencv": "4.12.0",
+    "numpy": "2.2.6",
+    "torch": "2.10.0",
+    "opencv_threads": 2
+  },
+  "split_sha256": "d54cf2a1b1a2ff06b07501746356447245c426f56e9b044a877af5b96293a53d",
+  "test": {
+    "yolox": {
+      "weights_sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+      "metrics": {
+        "images": 74,
+        "people": 160,
+        "ap50": 0.966325825171661,
+        "ap50_95": 0.8401891780228159,
+        "confidence": 0.35,
+        "iou_for_precision_recall": 0.5,
+        "precision": 0.5734767025089605,
+        "recall": 1.0,
+        "true_positives": 160,
+        "false_positives": 119,
+        "false_negatives": 0,
+        "count_mae": 1.6081081081081081,
+        "count_bias": 1.6081081081081081,
+        "metric_definition": "Single-class, 101-point interpolated box AP, IoU 0.50:0.05:0.95, max 100 post-NMS boxes per image; no area/crowd evaluation. Not an official COCO score. Count MAE counts detections per image, not video crossings.",
+        "latency": {
+          "percentiles_ms": {
+            "p50": 78.412416,
+            "p90": 80.53286659999999,
+            "p95": 81.2738246,
+            "p98": 81.53620135999999,
+            "p99": 81.63295787999999
+          },
+          "observations": 69,
+          "warmup_images": 5,
+          "scope": "yolox detect, including preprocessing, CPU OpenCV inference, decode and NMS; excludes image loading",
+          "method": "numpy.percentile, linear interpolation, individual images",
+          "tail_limit": true
+        }
+      }
+    },
+    "ssdlite": {
+      "weights_sha256": "8f95c8258dd93f4a78774f1d4b58dde58f37332eb40446621f4a2f2e75aa7c4f",
+      "metrics": {
+        "images": 74,
+        "people": 160,
+        "ap50": 0.9223322081886878,
+        "ap50_95": 0.6916275865858206,
+        "confidence": 0.35,
+        "iou_for_precision_recall": 0.5,
+        "precision": 0.8529411764705882,
+        "recall": 0.90625,
+        "true_positives": 145,
+        "false_positives": 25,
+        "false_negatives": 15,
+        "count_mae": 0.5135135135135135,
+        "count_bias": 0.13513513513513514,
+        "metric_definition": "Single-class, 101-point interpolated box AP, IoU 0.50:0.05:0.95, max 100 post-NMS boxes per image; no area/crowd evaluation. Not an official COCO score. Count MAE counts detections per image, not video crossings.",
+        "latency": {
+          "percentiles_ms": {
+            "p50": 19.44875,
+            "p90": 21.4377912,
+            "p95": 21.881891399999997,
+            "p98": 22.772185,
+            "p99": 36.75119311999971
+          },
+          "observations": 69,
+          "warmup_images": 5,
+          "scope": "ssdlite detect, including preprocessing, CPU OpenCV inference, decode and NMS; excludes image loading",
+          "method": "numpy.percentile, linear interpolation, individual images",
+          "tail_limit": true
+        }
+      }
+    },
+    "yolox-m": {
+      "weights_sha256": "b5110f371c5614e822cf9cc8b3ec02d802ecd8547e921c50c5301f75d5679104",
+      "metrics": {
+        "images": 74,
+        "people": 160,
+        "ap50": 0.9754726966467331,
+        "ap50_95": 0.9003039268800166,
+        "confidence": 0.35,
+        "iou_for_precision_recall": 0.5,
+        "precision": 0.8478260869565217,
+        "recall": 0.975,
+        "true_positives": 156,
+        "false_positives": 28,
+        "false_negatives": 4,
+        "count_mae": 0.40540540540540543,
+        "count_bias": 0.32432432432432434,
+        "metric_definition": "Single-class, 101-point interpolated box AP, IoU 0.50:0.05:0.95, max 100 post-NMS boxes per image; no area/crowd evaluation. Not an official COCO score. Count MAE counts detections per image, not video crossings.",
+        "latency": {
+          "percentiles_ms": {
+            "p50": 121.63825,
+            "p90": 126.2411664,
+            "p95": 128.43009179999999,
+            "p98": 130.18687024,
+            "p99": 131.03485156
+          },
+          "observations": 69,
+          "warmup_images": 5,
+          "scope": "yolox-m detect, including preprocessing, CPU OpenCV inference, decode and NMS; excludes image loading",
+          "method": "numpy.percentile, linear interpolation, individual images",
+          "tail_limit": true
+        }
+      }
+    }
+  },
+  "limitations": [
+    "74 Fudan images; this test set was already used in earlier experiments. No parameter tuning in this comparison.",
+    "Latency has 69 observations after 5 warmup images; tail percentiles are exploratory.",
+    "Image detection accuracy does not measure video crossings."
+  ]
+}

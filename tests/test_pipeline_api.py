@@ -272,13 +272,22 @@ def test_application_base_path_and_docs(client):
     assert client.post("/analyze").status_code == 404
 
 
-def test_ssdlite_selection_health_and_missing_weights(client, video, monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+    "detector, environment, health_key",
+    [
+        ("ssdlite", "PEOPLE_FLOW_PEDESTRIAN_MODEL", "ssdlite_ready"),
+        ("yolox-m", "PEOPLE_FLOW_YOLOX_M_MODEL", "yolox_m_ready"),
+    ],
+)
+def test_trained_detector_selection_health_and_missing_weights(
+    client, video, monkeypatch, tmp_path, detector, environment, health_key
+):
     weights = tmp_path / "pedestrian.onnx"
     weights.touch()
-    monkeypatch.setenv("PEOPLE_FLOW_PEDESTRIAN_MODEL", str(weights))
+    monkeypatch.setenv(environment, str(weights))
     health = client.get(f"{api.BASE_PATH}/health").json()
-    assert health["ssdlite_ready"] is True
-    assert health["detectors"] == ["yolox", "ssdlite"]
+    assert health[health_key] is True
+    assert health["detectors"] == ["yolox", "yolox-m", "ssdlite"]
     seen = []
 
     def create(name, path, confidence):
@@ -286,13 +295,13 @@ def test_ssdlite_selection_health_and_missing_weights(client, video, monkeypatch
         return MovingPerson()
 
     monkeypatch.setattr(api, "make_detector", create)
-    assert upload(client, video, detector="ssdlite").status_code == 200
-    assert seen == [("ssdlite", weights, 0.35)]
+    assert upload(client, video, detector=detector).status_code == 200
+    assert seen == [(detector, weights, 0.35)]
 
     def missing(*_):
         raise FileNotFoundError()
 
     monkeypatch.setattr(api, "make_detector", missing)
-    response = upload(client, video, detector="ssdlite")
+    response = upload(client, video, detector=detector)
     assert response.status_code == 503
-    assert "setup --detector ssdlite" in response.json()["detail"]
+    assert f"setup --detector {detector}" in response.json()["detail"]
