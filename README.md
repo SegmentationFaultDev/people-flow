@@ -120,10 +120,10 @@ Python-тесты проверяют геометрию области, вход
 
 ## Дообучение детектора
 
-Дообучение на CrowdHuman – [блокнот](notebooks/YOLOX_m_CrowdHuman.ipynb). Команда ниже экспортирует исходную модель на CPU.
+Дообучение на CrowdHuman – [блокнот](notebooks/YOLOX_m_CrowdHuman.ipynb). Команда ниже экспортирует исходную модель.
 
 ```bash
 uv run --extra training --extra yolox python -m people_flow.yolox_training --source data/YOLOX --checkpoint data/yolox_m.pth --output artifacts/crowdhuman-mps-v1/baseline.onnx
 ```
 
-`people-flow setup --detector yolox` и `people-flow setup --detector yolox-crowdhuman` скачивают готовые ONNX-веса из Releases; существующий корректный файл используется повторно. Готовые веса должны быть подготовлены до запуска сервера; во время анализа ничего не скачивается.
+Команды `people-flow setup --detector yolox` и `people-flow setup --detector yolox-crowdhuman` скачивают готовые ONNX-веса из Releases; существующий корректный файл используется повторно. Готовые веса должны быть подготовлены до запуска сервера; во время анализа ничего не скачивается.
